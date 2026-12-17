@@ -18,10 +18,6 @@ namespace Aurora
         // places in the list below: Lyra is the first five, Vega the very first
         const int LyraStars = 5, DenebStar = 5, AltairStar = 15;
 
-        // Edgar Allan Poe, "The System of Doctor Tarr and Professor Fether" (1845)
-        const string Quote = "Believe nothing you hear,\nand only one-half that you see.";
-        const float QuoteSize = 18, QuoteRight = 1890, QuoteBottom = 996;      // the bottom stays clear of the taskbar
-
         // x, y, radius
         static readonly float[][] Stars = {
             // Lyra: Vega and the parallelogram
@@ -168,23 +164,6 @@ namespace Aurora
             layer.UnlockBits(data);
         }
 
-        // The line in the bottom right corner, lettered like the song name on the player.
-        static void Motto(Graphics g)
-        {
-            using (FontFamily family = Deck.Family())
-            using (GraphicsPath words = new GraphicsPath())
-            using (Matrix place = new Matrix())
-            using (StringFormat format = new StringFormat(StringFormat.GenericTypographic))
-            {
-                format.Alignment = StringAlignment.Far;      // both lines end at the right
-                words.AddString(Quote, family, (int)FontStyle.Bold, QuoteSize, PointF.Empty, format);
-                RectangleF box = words.GetBounds();
-                place.Translate(QuoteRight - box.Right, QuoteBottom - box.Bottom);
-                words.Transform(place);
-                Deck.DrawName(g, words);
-            }
-        }
-
         // The whole picture: the stars, cut off at the ridge, and a shade over the foreground.
         public static unsafe Bitmap Render(int screenWidth, int screenHeight)
         {
@@ -235,7 +214,6 @@ namespace Aurora
             using (LinearGradientBrush shade = new LinearGradientBrush(new Rectangle(0, from - 1, screenWidth, screenHeight - from + 1),
                        Color.FromArgb(0, 0, 0, 0), Color.FromArgb(200, 0, 0, 0), LinearGradientMode.Vertical))
                 g.FillRectangle(shade, 0, from, screenWidth, screenHeight - from);
-            using (Graphics g = Canvas(bitmap)) Motto(g);
             return bitmap;
         }
     }

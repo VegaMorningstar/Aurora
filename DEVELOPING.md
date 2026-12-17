@@ -22,12 +22,13 @@ The compiler is the one that comes with Windows and **only knows C# 5**. Newer s
 
 ## Two processes
 
-The player and the visualizer are the same `.exe` running twice, so the sky can stay up after the player closes. They share only three things, all by name:
+The player and the visualizer are the same `.exe` running twice, so the sky can stay up after the player closes. They share only four things, all by name:
 
 | Shared | Where | Purpose |
 |---|---|---|
 | `AuroraVisualizer` mutex | `Program.cs` | Held while the visualizer runs, so the player knows |
 | `AuroraVisualizer.Stop` event | `Program.cs` | The player sets it to ask the visualizer to fade out |
+| `AuroraVisualizer.NextQuote` event | `Program.cs` | The player sets it to ask for the next quote |
 | `AuroraVisualizer.Response` memory | `Response.cs` | The orange slider's value |
 
 The visualizer is not connected to the songs. It listens to whatever the computer is playing.
@@ -41,7 +42,8 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 | `Overlay.cs` | The aurora's window: timing, fading in and out, resting when hidden or quiet |
 | `Renderer.cs` | Draws the aurora; holds the mountain ridge and the colours of the curtains |
 | `Audio.cs` | Listens to the sound and turns it into 32 levels |
-| `Constellations.cs` | Draws the stars and the quote in the corner, once |
+| `Constellations.cs` | Draws the stars, once |
+| `QuoteLayer.cs` | The quotes in the corner, and how they take turns |
 | `Twinkle.cs` | The shimmer over Vega, Deneb and Altair |
 | `DesktopLayer.cs` | Base for all of these windows: click-through, just above the wallpaper |
 
@@ -73,7 +75,7 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 ## Common changes
 
 - **Another wallpaper:** change `Ridge` in `Renderer.cs`, then `Deneb` and `Altair` in `Constellations.cs`. Both use a 1920 × 1080 screen and are scaled to the real one. Check the result with `--preview`.
-- **The quote in the corner:** `Quote`, with its size and place beside it, in `Constellations.cs`.
+- **The quotes in the corner:** `Quotes`, with their size, place and timing beside them, in `QuoteLayer.cs`. Any number can take turns.
 - **Aurora colours:** `Curtains` in `Renderer.cs`.
 - **How lively it is:** `Gain` in `Response.cs` for the slider's range, and `Smooth` in `Audio.cs` for how fast it rises and falls.
 - **Frame rate:** `ActiveMs` in `Overlay.cs`. This is the biggest single factor in CPU use.

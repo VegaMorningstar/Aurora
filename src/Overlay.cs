@@ -27,7 +27,7 @@ namespace Aurora
     }
 
     // The visualizer: the window the aurora is drawn in, and the conductor of the others
-    // (stars and twinkles). It listens to the sound, decides how often to draw, fades the
+    // (stars, twinkles and quote). It listens to the sound, decides how often to draw, fades the
     // sky in at the start and out when asked to stop.
     sealed class Overlay : DesktopLayer
     {
@@ -42,6 +42,7 @@ namespace Aurora
         readonly Spectrum spectrum = new Spectrum();
         readonly Renderer renderer;
         StarLayer stars;
+        QuoteLayer quote;
         Twinkle[] twinkles;
         readonly System.Windows.Forms.Timer twinkleTimer = new System.Windows.Forms.Timer();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
@@ -64,6 +65,8 @@ namespace Aurora
         double auroraAtStop, starsAtStop;
 
         readonly EventWaitHandle stopRequest;       // set by the player's start/stop button
+        readonly EventWaitHandle quoteRequest =      // set by its next button
+            new EventWaitHandle(false, EventResetMode.AutoReset, Program.QuoteName);
 
         // Demo: made-up sound, drawn even when covered, for measuring compute. DemoQuiet: silence instead.
         public static bool Demo, DemoQuiet;
@@ -87,6 +90,7 @@ namespace Aurora
                 pause.Checked = paused;
                 Visible = !paused;
                 stars.Visible = !paused;
+                quote.Visible = !paused;
                 foreach (Twinkle twinkle in twinkles) twinkle.Visible = !paused;
                 if (!paused) Arrange();
                 idleDrawn = false;
@@ -110,6 +114,10 @@ namespace Aurora
             stars.Show();
             stars.Adopt();
             stars.Draw();
+            quote = new QuoteLayer(screen);
+            quote.Show();
+            quote.Adopt();
+            quote.Draw();
             GC.Collect();           // drop the large temporary buffers used to draw the stars
             StartTwinkling();
             Arrange();
@@ -118,10 +126,10 @@ namespace Aurora
             timer.Start();
         }
 
-        // Bottom of the screen stack, lowest first: aurora, stars, twinkles.
+        // Bottom of the screen stack, lowest first: aurora, stars, quote, twinkles.
         void Arrange()
         {
-            DesktopLayer.Arrange(twinkles[0], twinkles[1], twinkles[2], stars, this);
+            DesktopLayer.Arrange(twinkles[0], twinkles[1], twinkles[2], quote, stars, this);
         }
 
         void StartTwinkling()
@@ -140,6 +148,8 @@ namespace Aurora
             {
                 if (paused || (!Demo && Covered())) return;
                 foreach (Twinkle twinkle in twinkles) twinkle.Shimmer(clock.Elapsed.TotalSeconds, starLevel);
+                if (quoteRequest.WaitOne(0)) quote.Next(clock.Elapsed.TotalSeconds);
+                else quote.Watch(clock.Elapsed.TotalSeconds);
             };
             twinkleTimer.Start();
         }
@@ -219,6 +229,7 @@ namespace Aurora
             starLevel = Ease(t / StarSeconds);
             opacity = (byte)(255 * Ease((t - AuroraDelay) / AuroraSeconds));
             stars.SetOpacity((byte)(255 * starLevel));
+            quote.Follow(starLevel);
             foreach (Twinkle twinkle in twinkles) twinkle.Shimmer(now, starLevel);
             if (t >= AuroraDelay + AuroraSeconds) riseFrom = -1;
         }
@@ -250,6 +261,7 @@ namespace Aurora
             lastTick = now;
             Draw();
             stars.SetOpacity((byte)(255 * starsAtStop * level));
+            quote.Follow(starsAtStop * level);
             foreach (Twinkle twinkle in twinkles) twinkle.Shimmer(now, starsAtStop * level);
         }
 
@@ -277,6 +289,7 @@ namespace Aurora
             twinkleTimer.Stop();
             tray.Dispose();
             audio.Dispose();
+            quoteRequest.Dispose();
             Native.SelectObject(memoryDc, oldBitmap);
             Native.DeleteObject(bitmap);
             Native.DeleteDC(memoryDc);

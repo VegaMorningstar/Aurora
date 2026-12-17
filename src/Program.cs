@@ -43,6 +43,7 @@ namespace Aurora
                         }
                     g.DrawImageUnscaled(layer, 0, renderer.Top);
                     using (Bitmap stars = Constellations.Render(1920, 1080)) g.DrawImageUnscaled(stars, 0, 0);
+                    QuoteLayer.Write(g, QuoteLayer.Quotes[0]);
                 }
                 full.Save(path, ImageFormat.Png);
             }
@@ -109,8 +110,9 @@ namespace Aurora
         }
 
         // Names the two processes share: the visualizer holds the first while it runs, and
-        // the player sets the second to ask it to stop.
+        // the player sets the others to ask it to stop, or to show its next quote.
         public const string InstanceName = "AuroraVisualizer";
         public const string StopName = "AuroraVisualizer.Stop";
+        public const string QuoteName = "AuroraVisualizer.NextQuote";
     }
 }

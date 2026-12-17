@@ -139,14 +139,15 @@ namespace Aurora
             surface.Show(this, 255);
         }
 
-        // Those round the outside: sun and moon above, start/stop and playlists below. Minimise,
-        // close and mute go first, so that those two sit in front of their ears.
+        // Those round the outside: sun and moon above, start/stop and playlists below. The ears
+        // go first, so that those two sit in front of them.
         void DrawButtons(Graphics g)
         {
             Button(g, Deck.MinimiseAt, delegate { Deck.Minimise(g); });
             Button(g, Deck.CloseAt, delegate { Deck.Close(g); });
             Button(g, Deck.ClefAt, delegate { Deck.Band(g, level); });
             Button(g, Deck.MuteAt, delegate { Deck.Speaker(g, muted || level < .005f); });
+            Button(g, Deck.QuoteAt, delegate { Deck.NextQuote(g); });
             Button(g, Deck.LampAngle, delegate { Deck.Lamp(g, visualizerOn); });
             Button(g, Deck.ClefAngle, delegate { Deck.Clef(g); });
             // during a switch the two move and join, so they are drawn together
@@ -234,7 +235,7 @@ namespace Aurora
 
         void ToggleVisualizer()
         {
-            if (Running()) SignalStop();
+            if (Running()) Signal(Program.StopName);
             else Process.Start(Application.ExecutablePath, "--sky");
         }
 
@@ -276,6 +277,7 @@ namespace Aurora
             if (Distance(p, Deck.MinimiseAt) <= Deck.EarRadius) return "minimise";
             if (Distance(p, Deck.CloseAt) <= Deck.EarRadius) return "close";
             if (Distance(p, Deck.MuteAt) <= Deck.EarRadius) return "mute";
+            if (Distance(p, Deck.QuoteAt) <= Deck.EarRadius) return "quote";
             if (Math.Abs(Distance(p, Deck.ClefAt) - Deck.BandRadius) <= Deck.BandReach) return "band";
             if (Distance(p, Deck.LoopAt) <= Deck.LoopRadius) return "loop";
             if (Distance(p, Deck.Back) <= Deck.SideRadius) return "back";
@@ -319,7 +321,7 @@ namespace Aurora
             Redraw();
         }
 
-        // The computer's volume. In the gap behind the ear it stays at the nearer end, and a drag
+        // The computer's volume. In the gap behind the ears it stays at the nearer end, and a drag
         // across the gap is ignored, so quiet can never jump straight to full.
         void SetLevel(PointF p, bool dragging)
         {
@@ -375,6 +377,7 @@ namespace Aurora
             if (part == "theme") SwitchTheme();
             else if (part == "visualizer") ToggleVisualizer();
             else if (part == "mute") ToggleMute();
+            else if (part == "quote") Signal(Program.QuoteName);
             else if (part == "playlists") ToggleLibrary();
             else if (part == "loop") player.Loop = !player.Loop;
             else if (part == "back") player.Previous();
@@ -463,10 +466,11 @@ namespace Aurora
             return true;
         }
 
-        static void SignalStop()
+        // Asks something of the sky. Without one there is nobody to ask.
+        static void Signal(string name)
         {
             EventWaitHandle signal;
-            if (!EventWaitHandle.TryOpenExisting(Program.StopName, out signal)) return;
+            if (!EventWaitHandle.TryOpenExisting(name, out signal)) return;
             signal.Set();
             signal.Dispose();
         }

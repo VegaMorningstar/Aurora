@@ -13,6 +13,7 @@ Waves of blue, purple, teal and orange move behind your windows in time with wha
 - Reacts to any sound the computer plays, not only songs from Aurora.
 - Sits just above the wallpaper, so it never covers a window.
 - Draws the Lyra, Cygnus and Aquila constellations, with a soft twinkle on Vega, Deneb and Altair.
+- Shows a few words by Poe and by Frost in the bottom right corner, which take turns every minute.
 - Rests when there is no sound, or when a full-screen or maximised window hides the desktop.
 
 **The player**
@@ -90,7 +91,8 @@ These words in a folder's name become its emojis:
 | Previous and next | The side buttons, or the arrow keys |
 | Loop the song | The top button, or press L |
 | Minimise or close | The dash and the red cross, the two ears on the start/stop button, or right-click the player |
-| Mute or unmute the computer | The speaker, the ear on the treble clef button |
+| Mute or unmute the computer | The speaker, the left ear on the treble clef button |
+| Change the quote on the desktop | The violet arrow, the right ear on the treble clef button |
 | Change the computer's volume | The pink band round the treble clef button |
 | Change the screen's brightness | Drag the sun down or up its orbit, on a laptop's own screen |
 | Open the playlists | The treble clef button |

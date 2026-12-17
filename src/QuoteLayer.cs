@@ -1,0 +1,125 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Windows.Forms;
+
+namespace Aurora
+{
+    // The words in the bottom right corner. They take turns: one fades out, the next fades in.
+    // Each is drawn once, when its turn comes; a fade only changes the window's opacity.
+    sealed class QuoteLayer : DesktopLayer
+    {
+        public static readonly string[] Quotes = {
+            // Edgar Allan Poe, "The System of Doctor Tarr and Professor Fether" (1845)
+            "Believe nothing you hear,\nand only one-half that you see.",
+            // Robert Frost, "Stopping by Woods on a Snowy Evening" (1923)
+            "The woods are lovely, dark and deep,\nBut I have promises to keep,\n" +
+            "And miles to go before I sleep,\nAnd miles to go before I sleep." };
+
+        const double StaySeconds = 60, FadeSeconds = 1.2;
+
+        // on a 1920x1080 screen; the bottom stays clear of the taskbar
+        const float LetterSize = 18, WordsRight = 1890, WordsBottom = 996;
+        static readonly Rectangle Area = new Rectangle(1440, 846, 460, 160);
+
+        readonly Rectangle screen;
+        readonly Timer motion = new Timer();        // runs only during a change
+        int current;
+        bool leaving;               // fading out, to make way for the next
+        double shown = 1;           // how far faded in, 0..1
+        double sky;                 // how far the sky itself is faded in, 0..1
+        double changed;             // when the quote last changed
+        DateTime last;
+
+        public QuoteLayer(Rectangle bounds)
+        {
+            screen = bounds;
+            MinimumSize = new Size(1, 1);
+            float x = bounds.Width / 1920f, y = bounds.Height / 1080f;
+            Bounds = new Rectangle(bounds.X + (int)(Area.X * x), bounds.Y + (int)(Area.Y * y),
+                (int)(Area.Width * x), (int)(Area.Height * y));
+            motion.Interval = 30;
+            motion.Tick += delegate { Change(); };
+        }
+
+        // Draws the current quote, unseen until its opacity is set.
+        public void Draw()
+        {
+            using (Bitmap picture = new Bitmap(Width, Height, PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(picture))
+                {
+                    g.TranslateTransform(screen.X - Left, screen.Y - Top);
+                    g.ScaleTransform(screen.Width / 1920f, screen.Height / 1080f);
+                    Write(g, Quotes[current]);
+                }
+                Upload(picture);
+            }
+        }
+
+        // Fades along with the rest of the sky.
+        public void Follow(double level)
+        {
+            sky = level;
+            Fade();
+        }
+
+        // Changes the quote once it has had its time.
+        public void Watch(double now)
+        {
+            if (now - changed < StaySeconds) return;
+            Next(now);
+        }
+
+        public void Next(double now)
+        {
+            changed = now;
+            leaving = true;
+            last = DateTime.UtcNow;
+            motion.Start();
+        }
+
+        void Change()
+        {
+            DateTime now = DateTime.UtcNow;
+            double step = Math.Min(.1, (now - last).TotalSeconds) / FadeSeconds;
+            last = now;
+            shown = Math.Max(0, Math.Min(1, shown + (leaving ? -step : step)));
+            if (leaving && shown == 0)
+            {
+                leaving = false;
+                current = (current + 1) % Quotes.Length;
+                Draw();
+            }
+            else if (shown == 1) motion.Stop();
+            Fade();
+        }
+
+        void Fade() { SetOpacity((byte)(255 * sky * shown * shown * (3 - 2 * shown))); }
+
+        // The words in their corner of a 1920x1080 canvas, lettered like the song name on the player.
+        public static void Write(Graphics g, string quote)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (FontFamily family = Deck.Family())
+            using (GraphicsPath words = new GraphicsPath())
+            using (Matrix place = new Matrix())
+            using (StringFormat format = new StringFormat(StringFormat.GenericTypographic))
+            {
+                format.Alignment = StringAlignment.Far;      // every line ends at the right
+                words.AddString(quote, family, (int)FontStyle.Bold, LetterSize, PointF.Empty, format);
+                RectangleF box = words.GetBounds();
+                place.Translate(WordsRight - box.Right, WordsBottom - box.Bottom);
+                words.Transform(place);
+                Deck.DrawName(g, words);
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) motion.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+}

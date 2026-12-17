@@ -13,7 +13,7 @@ namespace Aurora
         public const float Orbit = 182;             // the circle the small outer buttons sit on
         public const float LampAngle = 135, ClefAngle = 45;    // bottom left and bottom right
         public const float OrbRadius = 24;
-        public const float EarRadius = 15;          // of minimise, close and mute
+        public const float EarRadius = 15;          // of minimise, close, mute and next quote
         const float ClefHeight = 34;
         public const float RingRadius = 85, DiscRadius = 66, SideRadius = 32, LoopRadius = 22;
         public const float NameRadius = 138;        // the song name curves along this
@@ -34,13 +34,14 @@ namespace Aurora
         static readonly PointF Face = OnCircle(LampAngle, Orbit);
         public static readonly PointF MinimiseAt = new PointF(Face.X - EarOut, Face.Y - EarOut);
         public static readonly PointF CloseAt = new PointF(Face.X + EarOut, Face.Y - EarOut);
-        // mute is the left ear of the playlist button
+        // mute and next quote are the ears of the playlist button
         public static readonly PointF ClefAt = OnCircle(ClefAngle, Orbit);
         public static readonly PointF MuteAt = new PointF(ClefAt.X - EarOut, ClefAt.Y - EarOut);
+        public static readonly PointF QuoteAt = new PointF(ClefAt.X + EarOut, ClefAt.Y - EarOut);
 
-        // the computer's volume runs anticlockwise round the playlist button, from its ear back to its ear
+        // the computer's volume runs anticlockwise round the playlist button, from its left ear to its right one
         public const float BandRadius = 31, BandReach = 7;          // reach: how far either side of it can be pressed
-        public const float BandStart = 190, BandSweep = -290;
+        public const float BandStart = 190, BandSweep = -200;
         public const float SunDrop = 65;            // degrees the sun travels down the orbit, from full brightness to none
 
         public static readonly Color Orange = Color.FromArgb(255, 146, 36);
@@ -269,7 +270,7 @@ namespace Aurora
         }
 
         // The thin pink band, drawn with 0,0 in the middle of the playlist button. The track runs
-        // on a little at both ends, to tuck in behind the ear.
+        // on a little at both ends, to tuck in behind the ears.
         public static void Band(Graphics g, float level)
         {
             Arc(g, Theme.Track, 4, BandRadius, BandStart + 8, BandSweep - 16);
@@ -300,6 +301,22 @@ namespace Aurora
                 g.DrawArc(pen, -5, -5, 10, 10, -45, 90);
                 g.DrawArc(pen, -10, -10, 20, 20, -45, 90);
             }
+        }
+
+        // Next, in violet: the same sign as the next song's.
+        public static void NextQuote(Graphics g)
+        {
+            Knob(g, PointF.Empty, EarRadius);
+            g.TranslateTransform(1.5f, -1.5f);
+            using (SolidBrush violet = new SolidBrush(Theme.Next))
+            using (Pen pen = new Pen(Theme.Next, 1.6f))
+            {
+                pen.LineJoin = LineJoin.Round;
+                PointF[] arrow = { new PointF(-5.5f, -5), new PointF(2.5f, 0), new PointF(-5.5f, 5) };
+                g.FillPolygon(violet, arrow);
+                g.DrawPolygon(pen, arrow);      // rounds its corners
+            }
+            Stroke(g, Theme.Next, 3, 5.5f, -4.5f, 5.5f, 4.5f);
         }
 
         // A treble clef, from the symbol font that comes with Windows.

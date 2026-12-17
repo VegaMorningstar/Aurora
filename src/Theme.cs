@@ -32,6 +32,7 @@ namespace Aurora
         public static Color LampOff { get { return Pick(Rgb(190, 32, 44), Rgb(232, 64, 72)); } }
         public static Color Cross { get { return Pick(Rgb(214, 24, 38), Rgb(255, 59, 66)); } }
         public static Color Dash { get { return Pick(Color.Black, Color.White); } }
+        public static Color Next { get { return Pick(Rgb(92, 46, 190), Rgb(150, 108, 255)); } }
         public static Color Clef { get { return Pick(Rgb(184, 22, 92), Rgb(222, 48, 122)); } }
 
         // words cross over faster than surfaces, so they are rarely lost against them
