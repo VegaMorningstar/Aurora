@@ -278,14 +278,14 @@ namespace Aurora
                 g.FillEllipse(pink, handle.X - 4.5f, handle.Y - 4.5f, 9, 9);
         }
 
-        // A speaker, the size of minimise and close: red while the computer is muted, otherwise
-        // white in the dark theme and black in the light one.
-        public static void Speaker(Graphics g, bool muted)
+        // A speaker, the size of minimise and close: red while the computer is muted or its volume
+        // is at 0, otherwise white in the dark theme and black in the light one.
+        public static void Speaker(Graphics g, bool silent)
         {
             Knob(g, PointF.Empty, EarRadius);
             g.TranslateTransform(-1.5f, -1.5f);
             g.ScaleTransform(.72f, .72f);
-            Color colour = muted ? Theme.Cross : Theme.Dash;
+            Color colour = silent ? Theme.Cross : Theme.Dash;
             using (GraphicsPath box = new GraphicsPath())
             using (SolidBrush ink = new SolidBrush(colour))
             using (Pen pen = new Pen(colour, 2.4f))

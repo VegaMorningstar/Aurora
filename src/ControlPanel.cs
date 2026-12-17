@@ -139,7 +139,7 @@ namespace Aurora
             Button(g, Deck.MinimiseAt, delegate { Deck.Minimise(g); });
             Button(g, Deck.CloseAt, delegate { Deck.Close(g); });
             Button(g, Deck.ClefAt, delegate { Deck.Band(g, level); });
-            Button(g, Deck.MuteAt, delegate { Deck.Speaker(g, muted); });
+            Button(g, Deck.MuteAt, delegate { Deck.Speaker(g, muted || level < .005f); });
             Button(g, Deck.LampAngle, delegate { Deck.Lamp(g, visualizerOn); });
             Button(g, Deck.ClefAngle, delegate { Deck.Clef(g); });
             // during a switch the two move and join, so they are drawn together
