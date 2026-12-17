@@ -129,14 +129,14 @@ namespace Aurora
             surface.Show(this, 255);
         }
 
-        // Those round the outside: sun and moon above, minimise and close level with the play
-        // button, start/stop and butterfly below.
+        // Those round the outside: sun and moon above, start/stop and butterfly below. Minimise
+        // and close go first, so that the start/stop button sits in front of its ears.
         void DrawButtons(Graphics g)
         {
+            Button(g, Deck.MinimiseAt, delegate { Deck.Minimise(g); });
+            Button(g, Deck.CloseAt, delegate { Deck.Close(g); });
             Button(g, Deck.LampAngle, delegate { Deck.Lamp(g, visualizerOn); });
             Button(g, Deck.ButterflyAngle, delegate { Deck.Butterfly(g); });
-            Button(g, Deck.MinimiseAngle, delegate { Deck.Minimise(g); });
-            Button(g, Deck.CloseAngle, delegate { Deck.Close(g); });
             // during a switch the two move and join, so they are drawn together
             if (switching) eclipse.Draw(g);
             else
@@ -147,9 +147,10 @@ namespace Aurora
         }
 
         // Draws something with 0,0 at its place on the circle.
-        static void Button(Graphics g, float angle, Action draw)
+        static void Button(Graphics g, float angle, Action draw) { Button(g, Deck.OnCircle(angle, Deck.Orbit), draw); }
+
+        static void Button(Graphics g, PointF at, Action draw)
         {
-            PointF at = Deck.OnCircle(angle, Deck.Orbit);
             GraphicsState plain = g.Save();
             g.TranslateTransform(at.X, at.Y);
             draw();
@@ -217,8 +218,8 @@ namespace Aurora
             if (Distance(p, sun) <= Deck.OrbRadius || Distance(p, moon) <= Deck.OrbRadius) return "theme";
             if (Distance(p, Deck.OnCircle(Deck.LampAngle, Deck.Orbit)) <= Deck.OrbRadius) return "visualizer";
             if (Distance(p, Deck.OnCircle(Deck.ButterflyAngle, Deck.Orbit)) <= Deck.OrbRadius) return "butterfly";
-            if (Distance(p, Deck.OnCircle(Deck.MinimiseAngle, Deck.Orbit)) <= Deck.SmallRadius) return "minimise";
-            if (Distance(p, Deck.OnCircle(Deck.CloseAngle, Deck.Orbit)) <= Deck.SmallRadius) return "close";
+            if (Distance(p, Deck.MinimiseAt) <= Deck.EarRadius) return "minimise";
+            if (Distance(p, Deck.CloseAt) <= Deck.EarRadius) return "close";
             if (Distance(p, Deck.LoopAt) <= Deck.LoopRadius) return "loop";
             if (Distance(p, Deck.Back) <= Deck.SideRadius) return "back";
             if (Distance(p, Deck.Forward) <= Deck.SideRadius) return "forward";

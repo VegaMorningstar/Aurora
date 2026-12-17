@@ -13,11 +13,11 @@ namespace Aurora
         public const float Orbit = 182;             // the circle the four small buttons sit on
         public const float LampAngle = 135, ButterflyAngle = 45;    // bottom left and bottom right
         public const float OrbRadius = 24;
-        public const float MinimiseAngle = 180, CloseAngle = 0;     // middle left and middle right
-        public const float SmallRadius = 16;        // of those two
+        public const float EarRadius = 15;          // of minimise and close
         public const float RingRadius = 85, DiscRadius = 66, SideRadius = 32, LoopRadius = 22;
         public const float NameRadius = 138;        // the song name curves along this
-        const float NameLength = 270;               // longer names are cut short
+        const float NameLength = 186;               // up to the mouse's ear: longer names get smaller letters, then are cut short
+        const float NameSize = 18, SmallestName = 15;
         public const float RingStart = 174;           // the song runs from previous up to loop
         public const float VolumeStart = 114, VolumeSweep = -48;    // left to right along the bottom
         public const float Gap = 18, HalfRing = 270 - Gap - RingStart;     // degrees either side of the top
@@ -27,6 +27,12 @@ namespace Aurora
         // loop, previous and next sit on the ring, a third of a turn apart
         public static readonly PointF LoopAt = new PointF(0, -RingRadius);
         public static readonly PointF Back = new PointF(-73.61f, 42.5f), Forward = new PointF(73.61f, 42.5f);
+
+        // minimise and close are the ears of a mouse whose face is the start/stop button
+        const float EarOut = 24.5f;                 // how far each is across and up from the middle of the face
+        static readonly PointF Face = OnCircle(LampAngle, Orbit);
+        public static readonly PointF MinimiseAt = new PointF(Face.X - EarOut, Face.Y - EarOut);
+        public static readonly PointF CloseAt = new PointF(Face.X + EarOut, Face.Y - EarOut);
 
         public static readonly Color Orange = Color.FromArgb(255, 146, 36);
 
@@ -146,7 +152,7 @@ namespace Aurora
         // The name as outlines, each letter turned to follow the circle under the player.
         public static GraphicsPath Name(string name)
         {
-            const float size = 18;
+            float size = FitName(name);
             GraphicsPath all = new GraphicsPath();
             using (FontFamily family = Family())
             using (Font font = new Font(family, size, FontStyle.Regular, GraphicsUnit.Pixel))
@@ -187,9 +193,23 @@ namespace Aurora
             return all;
         }
 
+        // The letter size at which a name fits, within limits.
+        static float FitName(string name)
+        {
+            using (FontFamily family = Family())
+            using (Font font = new Font(family, NameSize, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (Bitmap scratch = new Bitmap(1, 1))
+            using (Graphics g = Graphics.FromImage(scratch))
+            {
+                float width = g.MeasureString(name, font, PointF.Empty, StringFormat.GenericTypographic).Width;
+                return width <= NameLength ? NameSize : Math.Max(SmallestName, NameSize * NameLength / width);
+            }
+        }
+
+        // Handwriting for the song name, or the plain Windows font where it is missing.
         static FontFamily Family()
         {
-            try { return new FontFamily("Bahnschrift"); }
+            try { return new FontFamily("Segoe Script"); }
             catch (ArgumentException) { return new FontFamily("Segoe UI"); }
         }
 
@@ -213,21 +233,21 @@ namespace Aurora
                 g.FillEllipse(lamp, -10, -10, 20, 20);
         }
 
-        // A bold white dash. In the light theme, where the button is white too, it sits on a dark disc.
+        // A bold dash, black in the light theme and white in the dark one.
         public static void Minimise(Graphics g)
         {
-            Knob(g, PointF.Empty, SmallRadius);
-            using (SolidBrush disc = new SolidBrush(Theme.DashDisc))
-                g.FillEllipse(disc, -11, -11, 22, 22);
-            Stroke(g, Color.White, 4, -6, 0, 6, 0);
+            Knob(g, PointF.Empty, EarRadius);
+            g.TranslateTransform(-1.5f, -1.5f);     // the face covers the inner edge of the ear
+            Stroke(g, Theme.Dash, 4, -5, 0, 5, 0);
         }
 
         // A bold red cross.
         public static void Close(Graphics g)
         {
-            Knob(g, PointF.Empty, SmallRadius);
-            Stroke(g, Theme.Cross, 4, -5, -5, 5, 5);
-            Stroke(g, Theme.Cross, 4, -5, 5, 5, -5);
+            Knob(g, PointF.Empty, EarRadius);
+            g.TranslateTransform(1.5f, -1.5f);
+            Stroke(g, Theme.Cross, 4, -4.5f, -4.5f, 4.5f, 4.5f);
+            Stroke(g, Theme.Cross, 4, -4.5f, 4.5f, 4.5f, -4.5f);
         }
 
         static void Stroke(Graphics g, Color colour, float width, float x1, float y1, float x2, float y2)

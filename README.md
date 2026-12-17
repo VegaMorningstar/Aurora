@@ -87,7 +87,7 @@ These words in a folder's name become its emojis:
 | Resize the player | Scroll over it |
 | Previous and next | The side buttons, or the arrow keys |
 | Loop the song | The top button, or press L |
-| Minimise or close | The small dash and red cross either side, or right-click the player |
+| Minimise or close | The dash and the red cross, the two ears on the start/stop button, or right-click the player |
 | Open the playlists | The butterfly button |
 
 ## Making it fit your wallpaper
