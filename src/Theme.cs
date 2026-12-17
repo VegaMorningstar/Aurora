@@ -14,6 +14,7 @@ namespace Aurora
         public static float Night = Dark ? 1 : 0;      // part-way while the switch is in motion
 
         public static readonly Color Violet = Color.FromArgb(124, 77, 232);
+        public static readonly Color Pink = Color.FromArgb(238, 92, 148);
 
         // The colour between light and dark that fits how far the switch has got.
         static Color Pick(Color light, Color dark) { return Mix(light, dark, Night); }
@@ -31,7 +32,7 @@ namespace Aurora
         public static Color LampOff { get { return Pick(Rgb(190, 32, 44), Rgb(232, 64, 72)); } }
         public static Color Cross { get { return Pick(Rgb(214, 24, 38), Rgb(255, 59, 66)); } }
         public static Color Dash { get { return Pick(Color.Black, Color.White); } }
-        public static Color Wings { get { return Pick(Rgb(38, 86, 190), Rgb(79, 134, 240)); } }
+        public static Color Clef { get { return Pick(Rgb(184, 22, 92), Rgb(222, 48, 122)); } }
 
         // words cross over faster than surfaces, so they are rarely lost against them
         static Color Words(Color light, Color dark)

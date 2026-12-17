@@ -54,6 +54,7 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 | `Eclipse.cs` | The sun and moon switch |
 | `Theme.cs` | The player's light and dark colours |
 | `Player.cs` | Plays a list of songs |
+| `SystemSound.cs` | The volume and mute of the whole computer |
 | `Songs.cs` | Finds playlists and songs, and reads `songs-folder.txt` and MP3 tags |
 | `Library.cs`, `Library.xaml` | The playlist window: what it does, and its layout |
 
@@ -81,7 +82,7 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 ## Good to know
 
 - The star window is one pixel row shorter than the screen. If it covered the whole screen, Windows would treat it as a full-screen app and turn on Do Not Disturb.
-- The interfaces at the top of `Audio.cs` must keep every method in order, including the unused ones.
+- The interfaces at the top of `Audio.cs` and `SystemSound.cs` must keep every method in order, including the unused ones.
 - After changing anything that draws, check CPU use with `--demo`. The sky rests when a maximised window covers the desktop, except in `--demo`.
 
 ## Where settings are kept

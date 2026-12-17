@@ -2,7 +2,7 @@
 
 A quiet northern-lights visualizer and music player for the Windows desktop.
 
-Waves of blue, purple, teal and orange move behind your windows in time with whatever the computer is playing, with the Summer Triangle overhead. A small see-through player sits in the corner, and a butterfly button opens your playlists.
+Waves of blue, purple, teal and orange move behind your windows in time with whatever the computer is playing, with the Summer Triangle overhead. A small see-through player sits in the corner, and a treble clef button opens your playlists.
 
 ![Aurora on a Windows desktop, with the player and the playlist window](docs/desktop-playlists.jpg)
 
@@ -21,6 +21,7 @@ Waves of blue, purple, teal and orange move behind your windows in time with wha
 - An orange slider sets how strongly the aurora responds to the music.
 - Sun and moon buttons switch between light and dark with a small eclipse.
 - One button starts and stops the sky.
+- A speaker button mutes the whole computer, and a thin pink band sets its volume.
 
 **The playlists**
 
@@ -51,7 +52,7 @@ You need Windows 10 or 11. Nothing else has to be installed: it builds with the 
 
 4. Double-click `AuroraVisualizer.exe` to open the player. For a one-click start, make a desktop shortcut to it.
 
-`songs-folder.txt` stays on your computer and is never committed. To leave a song out, add a line such as `skip: part of the file name`. To have Aurora open on the same song every time, play it from the playlist window and press **Set as default**, which adds a line such as `default: Cocktail\001 - First song.mp3`; it plays until you pick something else with the butterfly button. Without that line, Aurora opens on the playlist you picked last.
+`songs-folder.txt` stays on your computer and is never committed. To leave a song out, add a line such as `skip: part of the file name`. To have Aurora open on the same song every time, play it from the playlist window and press **Set as default**, which adds a line such as `default: Cocktail\001 - First song.mp3`; it plays until you pick something else with the treble clef button. Without that line, Aurora opens on the playlist you picked last.
 
 ## Arranging your songs
 
@@ -88,7 +89,9 @@ These words in a folder's name become its emojis:
 | Previous and next | The side buttons, or the arrow keys |
 | Loop the song | The top button, or press L |
 | Minimise or close | The dash and the red cross, the two ears on the start/stop button, or right-click the player |
-| Open the playlists | The butterfly button |
+| Mute or unmute the computer | The speaker, the ear on the treble clef button |
+| Change the computer's volume | The pink band round the treble clef button |
+| Open the playlists | The treble clef button |
 
 ## Making it fit your wallpaper
 

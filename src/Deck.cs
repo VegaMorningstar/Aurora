@@ -10,10 +10,11 @@ namespace Aurora
     // degrees clockwise from the right: 90 is the bottom, 180 the left, 270 the top.
     static class Deck
     {
-        public const float Orbit = 182;             // the circle the four small buttons sit on
-        public const float LampAngle = 135, ButterflyAngle = 45;    // bottom left and bottom right
+        public const float Orbit = 182;             // the circle the small outer buttons sit on
+        public const float LampAngle = 135, ClefAngle = 45;    // bottom left and bottom right
         public const float OrbRadius = 24;
-        public const float EarRadius = 15;          // of minimise and close
+        public const float EarRadius = 15;          // of minimise, close and mute
+        const float ClefHeight = 34;
         public const float RingRadius = 85, DiscRadius = 66, SideRadius = 32, LoopRadius = 22;
         public const float NameRadius = 138;        // the song name curves along this
         const float NameLength = 186;               // up to the mouse's ear: longer names get smaller letters, then are cut short
@@ -33,6 +34,13 @@ namespace Aurora
         static readonly PointF Face = OnCircle(LampAngle, Orbit);
         public static readonly PointF MinimiseAt = new PointF(Face.X - EarOut, Face.Y - EarOut);
         public static readonly PointF CloseAt = new PointF(Face.X + EarOut, Face.Y - EarOut);
+        // mute is the left ear of the playlist button
+        public static readonly PointF ClefAt = OnCircle(ClefAngle, Orbit);
+        public static readonly PointF MuteAt = new PointF(ClefAt.X - EarOut, ClefAt.Y - EarOut);
+
+        // the computer's volume runs anticlockwise round the playlist button, from its ear back to its ear
+        public const float BandRadius = 31, BandReach = 7;          // reach: how far either side of it can be pressed
+        public const float BandStart = 190, BandSweep = -290;
 
         public static readonly Color Orange = Color.FromArgb(255, 146, 36);
 
@@ -259,33 +267,64 @@ namespace Aurora
             }
         }
 
-        public static void Butterfly(Graphics g)
+        // The thin pink band, drawn with 0,0 in the middle of the playlist button. The track runs
+        // on a little at both ends, to tuck in behind the ear.
+        public static void Band(Graphics g, float level)
+        {
+            Arc(g, Theme.Track, 4, BandRadius, BandStart + 8, BandSweep - 16);
+            Arc(g, Theme.Pink, 4, BandRadius, BandStart + 8, BandSweep * level - 8);
+            PointF handle = OnCircle(BandStart + BandSweep * level, BandRadius);
+            using (SolidBrush pink = new SolidBrush(Theme.Pink))
+                g.FillEllipse(pink, handle.X - 4.5f, handle.Y - 4.5f, 9, 9);
+        }
+
+        // A speaker, the size of minimise and close: red while the computer is muted, otherwise
+        // white in the dark theme and black in the light one.
+        public static void Speaker(Graphics g, bool muted)
+        {
+            Knob(g, PointF.Empty, EarRadius);
+            g.TranslateTransform(-1.5f, -1.5f);
+            g.ScaleTransform(.72f, .72f);
+            Color colour = muted ? Theme.Cross : Theme.Dash;
+            using (GraphicsPath box = new GraphicsPath())
+            using (SolidBrush ink = new SolidBrush(colour))
+            using (Pen pen = new Pen(colour, 2.4f))
+            {
+                pen.StartCap = pen.EndCap = LineCap.Round;
+                pen.LineJoin = LineJoin.Round;
+                box.AddPolygon(new PointF[] { new PointF(-11, -3.5f), new PointF(-6.5f, -3.5f), new PointF(-.5f, -8.5f),
+                    new PointF(-.5f, 8.5f), new PointF(-6.5f, 3.5f), new PointF(-11, 3.5f) });
+                g.FillPath(ink, box);
+                g.DrawPath(pen, box);       // rounds its corners
+                g.DrawArc(pen, -5, -5, 10, 10, -45, 90);
+                g.DrawArc(pen, -10, -10, 20, 20, -45, 90);
+            }
+        }
+
+        // A treble clef, from the symbol font that comes with Windows.
+        public static void Clef(Graphics g)
         {
             Knob(g, PointF.Empty, OrbRadius);
-            GraphicsState plain = g.Save();
-            g.ScaleTransform(.092f, .092f);
-            g.TranslateTransform(-257, -248);
-            using (GraphicsPath wings = new GraphicsPath())
+            using (GraphicsPath sign = new GraphicsPath())
+            using (Matrix place = new Matrix())
+            using (SolidBrush pink = new SolidBrush(Theme.Clef))
             {
-                wings.AddBezier(238, 302, 195, 275, 172, 226, 172, 175);      // large wing
-                wings.AddBezier(172, 175, 172, 135, 192, 108, 220, 108);
-                wings.AddBezier(220, 108, 258, 108, 283, 155, 283, 202);
-                wings.AddBezier(283, 202, 283, 300, 236, 388, 186, 388);      // down to the lower lobe
-                wings.AddBezier(186, 388, 165, 388, 153, 374, 153, 355);
-                wings.AddBezier(153, 355, 153, 325, 172, 300, 198, 284);
-                wings.AddBezier(198, 284, 210, 291, 224, 297, 238, 302);
-                wings.CloseFigure();
-                wings.AddBezier(350, 186, 358, 185, 361, 191, 361, 201);      // small wing
-                wings.AddBezier(361, 201, 361, 232, 332, 268, 307, 300);
-                wings.AddBezier(307, 300, 308, 335, 287, 378, 267, 378);
-                wings.AddBezier(267, 378, 258, 378, 255, 372, 255, 362);
-                wings.AddBezier(255, 362, 255, 338, 272, 302, 286, 270);
-                wings.AddBezier(286, 270, 305, 225, 325, 188, 350, 186);
-                wings.CloseFigure();
-                using (SolidBrush blue = new SolidBrush(Theme.Wings))
-                    g.FillPath(blue, wings);
+                using (FontFamily family = Symbols())
+                    sign.AddString("\U0001D11E", family, (int)FontStyle.Regular, 100, PointF.Empty, StringFormat.GenericTypographic);
+                RectangleF box = sign.GetBounds();
+                if (box.Height <= 0) return;
+                place.Scale(ClefHeight / box.Height, ClefHeight / box.Height);
+                place.Translate(-box.X - box.Width / 2, -box.Y - box.Height / 2);
+                sign.Transform(place);
+                using (Pen thicker = new Pen(Theme.Clef, 1.1f)) g.DrawPath(thicker, sign);     // its lines are fine ones
+                g.FillPath(pink, sign);
             }
-            g.Restore(plain);
+        }
+
+        static FontFamily Symbols()
+        {
+            try { return new FontFamily("Segoe UI Symbol"); }
+            catch (ArgumentException) { return new FontFamily("Segoe UI"); }
         }
     }
 }

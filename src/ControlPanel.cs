@@ -28,7 +28,8 @@ namespace Aurora
         Library library;                // the playlist window, while it is open
         GraphicsPath name;              // the song name as outlines, kept until it changes
         string named;                   // the words those outlines spell
-        bool visualizerOn, switching, quitting;
+        bool visualizerOn, muted, switching, quitting;
+        float level;                    // the computer's volume, as last drawn
         int shownSecond = -1;
         string drag;                    // what is being dragged or pressed, as named by Hit, or "move"
         Point grabbed, anchor;
@@ -59,6 +60,8 @@ namespace Aurora
             motion.Tick += delegate { Animate(); };   // runs only while the theme is switching
 
             visualizerOn = Running();
+            muted = SystemSound.Muted;
+            level = SystemSound.Level;
             Build();
             ToCorner();
         }
@@ -129,14 +132,16 @@ namespace Aurora
             surface.Show(this, 255);
         }
 
-        // Those round the outside: sun and moon above, start/stop and butterfly below. Minimise
-        // and close go first, so that the start/stop button sits in front of its ears.
+        // Those round the outside: sun and moon above, start/stop and playlists below. Minimise,
+        // close and mute go first, so that those two sit in front of their ears.
         void DrawButtons(Graphics g)
         {
             Button(g, Deck.MinimiseAt, delegate { Deck.Minimise(g); });
             Button(g, Deck.CloseAt, delegate { Deck.Close(g); });
+            Button(g, Deck.ClefAt, delegate { Deck.Band(g, level); });
+            Button(g, Deck.MuteAt, delegate { Deck.Speaker(g, muted); });
             Button(g, Deck.LampAngle, delegate { Deck.Lamp(g, visualizerOn); });
-            Button(g, Deck.ButterflyAngle, delegate { Deck.Butterfly(g); });
+            Button(g, Deck.ClefAngle, delegate { Deck.Clef(g); });
             // during a switch the two move and join, so they are drawn together
             if (switching) eclipse.Draw(g);
             else
@@ -190,6 +195,12 @@ namespace Aurora
             else Process.Start(Application.ExecutablePath, "--sky");
         }
 
+        void ToggleMute()
+        {
+            SystemSound.Toggle();
+            muted = SystemSound.Muted;
+        }
+
         void ToggleLibrary()
         {
             if (library != null) { library.Close(); return; }
@@ -217,9 +228,11 @@ namespace Aurora
             PointF moon = switching ? eclipse.MoonAt() : Deck.OnCircle(Eclipse.MoonHome, Deck.Orbit);
             if (Distance(p, sun) <= Deck.OrbRadius || Distance(p, moon) <= Deck.OrbRadius) return "theme";
             if (Distance(p, Deck.OnCircle(Deck.LampAngle, Deck.Orbit)) <= Deck.OrbRadius) return "visualizer";
-            if (Distance(p, Deck.OnCircle(Deck.ButterflyAngle, Deck.Orbit)) <= Deck.OrbRadius) return "butterfly";
+            if (Distance(p, Deck.OnCircle(Deck.ClefAngle, Deck.Orbit)) <= Deck.OrbRadius) return "playlists";
             if (Distance(p, Deck.MinimiseAt) <= Deck.EarRadius) return "minimise";
             if (Distance(p, Deck.CloseAt) <= Deck.EarRadius) return "close";
+            if (Distance(p, Deck.MuteAt) <= Deck.EarRadius) return "mute";
+            if (Math.Abs(Distance(p, Deck.ClefAt) - Deck.BandRadius) <= Deck.BandReach) return "band";
             if (Distance(p, Deck.LoopAt) <= Deck.LoopRadius) return "loop";
             if (Distance(p, Deck.Back) <= Deck.SideRadius) return "back";
             if (Distance(p, Deck.Forward) <= Deck.SideRadius) return "forward";
@@ -262,6 +275,20 @@ namespace Aurora
             Redraw();
         }
 
+        // The computer's volume. In the gap behind the ear it stays at the nearer end, and a drag
+        // across the gap is ignored, so quiet can never jump straight to full.
+        void SetLevel(PointF p, bool dragging)
+        {
+            float degrees = Deck.BandStart - Angle(new PointF(p.X - Deck.ClefAt.X, p.Y - Deck.ClefAt.Y)), full = -Deck.BandSweep;
+            degrees = (degrees + 720) % 360;
+            if (degrees > full) degrees = degrees < (full + 360) / 2 ? full : 0;
+            float wanted = degrees / full;
+            if (dragging && Math.Abs(wanted - level) > .5f) return;
+            SystemSound.Level = wanted;
+            level = SystemSound.Level;
+            Redraw();
+        }
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
@@ -279,12 +306,14 @@ namespace Aurora
             }
             if (part == "theme") SwitchTheme();
             else if (part == "visualizer") ToggleVisualizer();
-            else if (part == "butterfly") ToggleLibrary();
+            else if (part == "mute") ToggleMute();
+            else if (part == "playlists") ToggleLibrary();
             else if (part == "loop") player.Loop = !player.Loop;
             else if (part == "back") player.Previous();
             else if (part == "forward") player.Step(1);
             else if (part == "minimise" || part == "close") drag = part;    // done on release, so sliding off cancels
             else if (part == "volume") { drag = part; SetVolume(p); }
+            else if (part == "band") { drag = part; SetLevel(p, false); }
             else if (part == "seek") { drag = part; SeekTo(p); }
             else if (part == "response") { drag = part; SetResponse(p); }
             Redraw();
@@ -303,6 +332,7 @@ namespace Aurora
                 if (moved) SetMiddle(new Point(anchor.X + dx, anchor.Y + dy));
             }
             else if (drag == "volume") SetVolume(p);
+            else if (drag == "band") SetLevel(p, true);
             else if (drag == "seek") SeekTo(p);
             else if (drag == "response") SetResponse(p);
             else Cursor = Hit(p) != null ? Cursors.Hand : Cursors.Default;
@@ -366,7 +396,8 @@ namespace Aurora
             signal.Dispose();
         }
 
-        // Four times a second: has the sky started or stopped, has the song moved on?
+        // Four times a second: has the sky started or stopped, has the song
+        // moved on, has the computer's sound been changed somewhere else?
         void Poll()
         {
             // the desktop shortcut was opened again: come back to the front
@@ -378,11 +409,14 @@ namespace Aurora
                 Redraw();
             }
 
-            bool running = Running();
+            bool running = Running(), silent = SystemSound.Muted;
+            float loud = SystemSound.Level;
             int second = player.Playing ? (int)player.Seconds : -2;
-            if (running == visualizerOn && second == shownSecond) return;
-            if (WindowState == FormWindowState.Minimized) { visualizerOn = running; return; }
+            if (running == visualizerOn && silent == muted && loud == level && second == shownSecond) return;
             visualizerOn = running;
+            muted = silent;
+            level = loud;
+            if (WindowState == FormWindowState.Minimized) return;
             shownSecond = second;
             Redraw();
         }

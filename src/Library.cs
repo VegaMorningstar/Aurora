@@ -18,7 +18,7 @@ using Microsoft.Win32;
 
 namespace Aurora
 {
-    // The window behind the butterfly: pick the playlist that Aurora plays from.
+    // The window behind the treble clef button: pick the playlist that Aurora plays from.
     // It is made when opened and thrown away when closed, so it costs nothing shut.
     // What it looks like is in Library.xaml.
     sealed class Library
