@@ -13,6 +13,8 @@ namespace Aurora
         public const float Orbit = 182;             // the circle the four small buttons sit on
         public const float LampAngle = 135, ButterflyAngle = 45;    // bottom left and bottom right
         public const float OrbRadius = 24;
+        public const float MinimiseAngle = 180, CloseAngle = 0;     // middle left and middle right
+        public const float SmallRadius = 16;        // of those two
         public const float RingRadius = 85, DiscRadius = 66, SideRadius = 32, LoopRadius = 22;
         public const float NameRadius = 138;        // the song name curves along this
         const float NameLength = 270;               // longer names are cut short
@@ -209,6 +211,32 @@ namespace Aurora
             Knob(g, PointF.Empty, OrbRadius);
             using (SolidBrush lamp = new SolidBrush(on ? Theme.LampOn : Theme.LampOff))
                 g.FillEllipse(lamp, -10, -10, 20, 20);
+        }
+
+        // A bold white dash. In the light theme, where the button is white too, it sits on a dark disc.
+        public static void Minimise(Graphics g)
+        {
+            Knob(g, PointF.Empty, SmallRadius);
+            using (SolidBrush disc = new SolidBrush(Theme.DashDisc))
+                g.FillEllipse(disc, -11, -11, 22, 22);
+            Stroke(g, Color.White, 4, -6, 0, 6, 0);
+        }
+
+        // A bold red cross.
+        public static void Close(Graphics g)
+        {
+            Knob(g, PointF.Empty, SmallRadius);
+            Stroke(g, Theme.Cross, 4, -5, -5, 5, 5);
+            Stroke(g, Theme.Cross, 4, -5, 5, 5, -5);
+        }
+
+        static void Stroke(Graphics g, Color colour, float width, float x1, float y1, float x2, float y2)
+        {
+            using (Pen pen = new Pen(colour, width))
+            {
+                pen.StartCap = pen.EndCap = LineCap.Round;
+                g.DrawLine(pen, x1, y1, x2, y2);
+            }
         }
 
         public static void Butterfly(Graphics g)

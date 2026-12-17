@@ -30,7 +30,7 @@ namespace Aurora
         string named;                   // the words those outlines spell
         bool visualizerOn, switching, quitting;
         int shownSecond = -1;
-        string drag;                    // "move", "volume", "seek" or "response" while the button is down
+        string drag;                    // what is being dragged or pressed, as named by Hit, or "move"
         Point grabbed, anchor;
         bool moved;
 
@@ -49,7 +49,7 @@ namespace Aurora
 
             ContextMenu menu = new ContextMenu();
             menu.MenuItems.Add("Minimise", delegate { WindowState = FormWindowState.Minimized; });
-            menu.MenuItems.Add("Close", delegate { quitting = true; Close(); });
+            menu.MenuItems.Add("Close", delegate { Quit(); });
             ContextMenu = menu;
 
             player.SongChanged += delegate { Redraw(); };
@@ -129,11 +129,14 @@ namespace Aurora
             surface.Show(this, 255);
         }
 
-        // The four round the outside: sun and moon above, start/stop and butterfly below.
+        // Those round the outside: sun and moon above, minimise and close level with the play
+        // button, start/stop and butterfly below.
         void DrawButtons(Graphics g)
         {
             Button(g, Deck.LampAngle, delegate { Deck.Lamp(g, visualizerOn); });
             Button(g, Deck.ButterflyAngle, delegate { Deck.Butterfly(g); });
+            Button(g, Deck.MinimiseAngle, delegate { Deck.Minimise(g); });
+            Button(g, Deck.CloseAngle, delegate { Deck.Close(g); });
             // during a switch the two move and join, so they are drawn together
             if (switching) eclipse.Draw(g);
             else
@@ -214,6 +217,8 @@ namespace Aurora
             if (Distance(p, sun) <= Deck.OrbRadius || Distance(p, moon) <= Deck.OrbRadius) return "theme";
             if (Distance(p, Deck.OnCircle(Deck.LampAngle, Deck.Orbit)) <= Deck.OrbRadius) return "visualizer";
             if (Distance(p, Deck.OnCircle(Deck.ButterflyAngle, Deck.Orbit)) <= Deck.OrbRadius) return "butterfly";
+            if (Distance(p, Deck.OnCircle(Deck.MinimiseAngle, Deck.Orbit)) <= Deck.SmallRadius) return "minimise";
+            if (Distance(p, Deck.OnCircle(Deck.CloseAngle, Deck.Orbit)) <= Deck.SmallRadius) return "close";
             if (Distance(p, Deck.LoopAt) <= Deck.LoopRadius) return "loop";
             if (Distance(p, Deck.Back) <= Deck.SideRadius) return "back";
             if (Distance(p, Deck.Forward) <= Deck.SideRadius) return "forward";
@@ -277,6 +282,7 @@ namespace Aurora
             else if (part == "loop") player.Loop = !player.Loop;
             else if (part == "back") player.Previous();
             else if (part == "forward") player.Step(1);
+            else if (part == "minimise" || part == "close") drag = part;    // done on release, so sliding off cancels
             else if (part == "volume") { drag = part; SetVolume(p); }
             else if (part == "seek") { drag = part; SeekTo(p); }
             else if (part == "response") { drag = part; SetResponse(p); }
@@ -309,7 +315,11 @@ namespace Aurora
                 player.Toggle();
                 Redraw();
             }
+            string pressed = drag;
             drag = null;
+            if (e.Button != MouseButtons.Left || pressed != Hit(ToUnits(e.Location))) return;
+            if (pressed == "minimise") WindowState = FormWindowState.Minimized;
+            else if (pressed == "close") Quit();
         }
 
         protected override void OnMouseWheel(MouseEventArgs e)
@@ -382,9 +392,16 @@ namespace Aurora
             if (WindowState == FormWindowState.Normal) Redraw();    // back from the taskbar
         }
 
+        // Really closes, even while a song plays. The visualizer, if on, keeps running.
+        void Quit()
+        {
+            quitting = true;
+            Close();
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            // Alt+F4 while a song plays only minimises; "Close" in the menu really closes
+            // Alt+F4 while a song plays only minimises; the red cross and "Close" in the menu really close
             if (e.CloseReason == CloseReason.UserClosing && player.Playing && !quitting)
             {
                 e.Cancel = true;

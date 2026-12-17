@@ -29,6 +29,8 @@ namespace Aurora
         public static Color MoonColour { get { return Pick(Violet, Rgb(255, 230, 145)); } }
         public static Color LampOn { get { return Pick(Rgb(92, 46, 190), Violet); } }
         public static Color LampOff { get { return Pick(Rgb(190, 32, 44), Rgb(232, 64, 72)); } }
+        public static Color Cross { get { return Pick(Rgb(214, 24, 38), Rgb(255, 59, 66)); } }
+        public static Color DashDisc { get { return Pick(Rgb(92, 82, 124), Color.FromArgb(0, 92, 82, 124)); } }
         public static Color Wings { get { return Pick(Rgb(38, 86, 190), Rgb(79, 134, 240)); } }
 
         // words cross over faster than surfaces, so they are rarely lost against them
