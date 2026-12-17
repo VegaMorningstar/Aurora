@@ -282,12 +282,10 @@ namespace Aurora
             if (rows == null) return;
             string wanted = Get<TextBox>("Find").Text.Trim();
             Get<TextBlock>("Placeholder").Visibility = Get<TextBox>("Find").Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
-            filling = true;
             Get<ListBox>("List").ItemsSource = wanted.Length == 0 ? rows : rows.FindAll(delegate(Row r)
             {
                 return (r.Title + " " + r.Artist).IndexOf(wanted, StringComparison.CurrentCultureIgnoreCase) >= 0;
             });
-            filling = false;
         }
 
         // ---- playing ----
@@ -384,12 +382,12 @@ namespace Aurora
             Get<Button>("PlayAll").Click += delegate { Play(0, false); window.Close(); };
             Get<Button>("Shuffle").Click += delegate { Play(0, true); window.Close(); };
             ListBox list = Get<ListBox>("List");
-            list.SelectionChanged += delegate
+            // the rows cannot take focus, so a click never selects one: act on the click itself
+            list.MouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e)
             {
-                Row row = list.SelectedItem as Row;
-                if (filling || row == null) return;
-                Play(Current.IndexOf(row), false);
-                list.SelectedItem = null;
+                FrameworkElement at = e.OriginalSource as FrameworkElement;
+                Row row = at == null ? null : at.DataContext as Row;
+                if (row != null) Play(Current.IndexOf(row), false);
             };
             list.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(delegate(object sender, RoutedEventArgs e)
             {
