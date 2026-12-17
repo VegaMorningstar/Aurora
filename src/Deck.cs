@@ -41,6 +41,7 @@ namespace Aurora
         // the computer's volume runs anticlockwise round the playlist button, from its ear back to its ear
         public const float BandRadius = 31, BandReach = 7;          // reach: how far either side of it can be pressed
         public const float BandStart = 190, BandSweep = -290;
+        public const float SunDrop = 157;           // how far down the sun slides, from full brightness to none
 
         public static readonly Color Orange = Color.FromArgb(255, 146, 36);
 

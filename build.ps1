@@ -10,7 +10,7 @@ $resources += Get-ChildItem "$PSScriptRoot\emoji\*.png" | ForEach-Object { "/res
 $sources = (Get-ChildItem "$PSScriptRoot\src\*.cs").FullName
 
 & "$net\csc.exe" /nologo /target:winexe /unsafe /optimize+ /platform:x64 "/out:$new" "/win32icon:$PSScriptRoot\icon.ico" `
-    /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xaml.dll `
+    /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll /r:System.Xaml.dll `
     "/r:$wpf\PresentationCore.dll" "/r:$wpf\PresentationFramework.dll" "/r:$wpf\WindowsBase.dll" "/r:$wpf\WindowsFormsIntegration.dll" `
     $resources $sources
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }     # the app already there is left alone

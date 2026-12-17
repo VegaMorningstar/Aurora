@@ -55,6 +55,7 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 | `Theme.cs` | The player's light and dark colours |
 | `Player.cs` | Plays a list of songs |
 | `SystemSound.cs` | The volume and mute of the whole computer |
+| `Brightness.cs` | The brightness of a laptop's screen |
 | `Songs.cs` | Finds playlists and songs, and reads `songs-folder.txt` and MP3 tags |
 | `Library.cs`, `Library.xaml` | The playlist window: what it does, and its layout |
 

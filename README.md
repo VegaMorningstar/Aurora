@@ -22,6 +22,7 @@ Waves of blue, purple, teal and orange move behind your windows in time with wha
 - Sun and moon buttons switch between light and dark with a small eclipse.
 - One button starts and stops the sky.
 - A speaker button mutes the whole computer, and a thin pink band sets its volume.
+- The sun slides down to dim a laptop's screen, and back up to brighten it.
 
 **The playlists**
 
@@ -91,6 +92,7 @@ These words in a folder's name become its emojis:
 | Minimise or close | The dash and the red cross, the two ears on the start/stop button, or right-click the player |
 | Mute or unmute the computer | The speaker, the ear on the treble clef button |
 | Change the computer's volume | The pink band round the treble clef button |
+| Change the screen's brightness | Drag the sun down or up, on a laptop's own screen |
 | Open the playlists | The treble clef button |
 
 ## Making it fit your wallpaper

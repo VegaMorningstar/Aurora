@@ -28,8 +28,12 @@ namespace Aurora
         Library library;                // the playlist window, while it is open
         GraphicsPath name;              // the song name as outlines, kept until it changes
         string named;                   // the words those outlines spell
-        bool visualizerOn, muted, switching, quitting;
+        bool visualizerOn, muted, quitting;
+        bool switching, waiting;        // the eclipse is under way; it waits for the sun to come back up
         float level;                    // the computer's volume, as last drawn
+        float shine;                    // the screen's brightness, or -1 where it cannot be set
+        double shineSet = -9;           // when the sun last changed it
+        float lowered, grabbedAt;       // how far down the sun is, 0..1; where it was when pressed
         int shownSecond = -1;
         string drag;                    // what is being dragged or pressed, as named by Hit, or "move"
         Point grabbed, anchor;
@@ -57,11 +61,13 @@ namespace Aurora
             timer.Interval = 250;
             timer.Tick += delegate { Poll(); };
             motion.Interval = 15;
-            motion.Tick += delegate { Animate(); };   // runs only while the theme is switching
+            motion.Tick += delegate { Animate(); };   // runs only while the sun or moon is moving
 
             visualizerOn = Running();
             muted = SystemSound.Muted;
             level = SystemSound.Level;
+            shine = Brightness.Level;
+            lowered = Rest;
             Build();
             ToCorner();
         }
@@ -146,7 +152,7 @@ namespace Aurora
             if (switching) eclipse.Draw(g);
             else
             {
-                Button(g, Eclipse.SunHome, delegate { Deck.Knob(g, PointF.Empty, Deck.OrbRadius); Eclipse.Sun(g, 0, 0, 1, 6); });
+                Button(g, SunAt, delegate { Deck.Knob(g, PointF.Empty, Deck.OrbRadius); Eclipse.Sun(g, 0, 0, 1, 6); });
                 Button(g, Eclipse.MoonHome, delegate { Deck.Knob(g, PointF.Empty, Deck.OrbRadius); Eclipse.Moon(g, 0, 0, 0); });
             }
         }
@@ -169,22 +175,61 @@ namespace Aurora
             double now = watch.Elapsed.TotalSeconds;
             float seconds = (float)Math.Min(.05, now - last);
             last = now;
-            eclipse.Step(seconds);
-            if (!eclipse.Moving)
+            if (switching)
             {
-                switching = false;
-                motion.Stop();
+                eclipse.Step(seconds);
+                if (!eclipse.Moving) switching = false;
+            }
+            else if (waiting)
+            {
+                Glide(0, seconds);
+                if (lowered == 0)
+                {
+                    waiting = false;
+                    switching = true;
+                    eclipse.Toggle();
+                }
+            }
+            else
+            {
+                Glide(Rest, seconds);       // back down to where the brightness puts it
+                if (lowered == Rest) motion.Stop();
             }
             Redraw();
         }
 
+        // The sun first returns to the top, then the eclipse begins.
         void SwitchTheme()
         {
-            eclipse.Toggle();
-            if (switching) return;
-            switching = true;
+            if (switching) eclipse.Toggle();
+            else waiting = !waiting;        // pressed again on the way up: never mind
+            StartMotion();
+        }
+
+        void StartMotion()
+        {
+            if (motion.Enabled) return;
             last = watch.Elapsed.TotalSeconds;
             motion.Start();
+        }
+
+        // Where the sun belongs: at the top for full brightness, lower as the screen dims.
+        float Rest { get { return shine < 0 ? 0 : 1 - shine; } }
+
+        PointF SunAt
+        {
+            get
+            {
+                PointF home = Deck.OnCircle(Eclipse.SunHome, Deck.Orbit);
+                return new PointF(home.X, home.Y + Deck.SunDrop * lowered);
+            }
+        }
+
+        // Moves the sun towards a place, slowing as it arrives.
+        void Glide(float to, float seconds)
+        {
+            float left = to - lowered, step = Math.Max(Math.Abs(left) * 8, .25f) * seconds;
+            lowered = Math.Abs(left) <= step ? to : lowered + Math.Sign(left) * step;
         }
 
         // ---- input ----
@@ -224,9 +269,10 @@ namespace Aurora
         // Which control is under a point, or null. The ring's parts are told apart by angle.
         string Hit(PointF p)
         {
-            PointF sun = switching ? eclipse.SunAt() : Deck.OnCircle(Eclipse.SunHome, Deck.Orbit);
+            PointF sun = switching ? eclipse.SunAt() : SunAt;
             PointF moon = switching ? eclipse.MoonAt() : Deck.OnCircle(Eclipse.MoonHome, Deck.Orbit);
-            if (Distance(p, sun) <= Deck.OrbRadius || Distance(p, moon) <= Deck.OrbRadius) return "theme";
+            if (Distance(p, sun) <= Deck.OrbRadius) return switching || waiting ? "theme" : "sun";
+            if (Distance(p, moon) <= Deck.OrbRadius) return "theme";
             if (Distance(p, Deck.OnCircle(Deck.LampAngle, Deck.Orbit)) <= Deck.OrbRadius) return "visualizer";
             if (Distance(p, Deck.OnCircle(Deck.ClefAngle, Deck.Orbit)) <= Deck.OrbRadius) return "playlists";
             if (Distance(p, Deck.MinimiseAt) <= Deck.EarRadius) return "minimise";
@@ -289,6 +335,18 @@ namespace Aurora
             Redraw();
         }
 
+        // The screen's brightness, from how far down the sun has been pulled.
+        void SetShine(float down)
+        {
+            if (shine < 0) return;          // no screen to dim
+            float wanted = (float)Math.Round(1 - Math.Max(0f, Math.Min(1f, down)), 2);
+            if (wanted == shine) return;
+            Brightness.Level = shine = wanted;
+            shineSet = watch.Elapsed.TotalSeconds;
+            lowered = Rest;
+            Redraw();
+        }
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
@@ -302,6 +360,15 @@ namespace Aurora
                 moved = false;
                 grabbed = Cursor.Position;
                 anchor = Middle;
+                return;
+            }
+            if (part == "sun")
+            {
+                // a press that does not move switches the theme; a drag slides it down and up
+                drag = part;
+                moved = false;
+                grabbed = Cursor.Position;
+                grabbedAt = lowered;
                 return;
             }
             if (part == "theme") SwitchTheme();
@@ -333,6 +400,12 @@ namespace Aurora
             }
             else if (drag == "volume") SetVolume(p);
             else if (drag == "band") SetLevel(p, true);
+            else if (drag == "sun")
+            {
+                int down = Cursor.Position.Y - grabbed.Y;
+                if (Math.Abs(down) > 6) moved = true;
+                if (moved) SetShine(grabbedAt + down / Zoom / Deck.SunDrop);
+            }
             else if (drag == "seek") SeekTo(p);
             else if (drag == "response") SetResponse(p);
             else Cursor = Hit(p) != null ? Cursors.Hand : Cursors.Default;
@@ -346,6 +419,7 @@ namespace Aurora
                 player.Toggle();
                 Redraw();
             }
+            if (drag == "sun" && !moved && e.Button == MouseButtons.Left) SwitchTheme();
             string pressed = drag;
             drag = null;
             if (e.Button != MouseButtons.Left || pressed != Hit(ToUnits(e.Location))) return;
@@ -397,7 +471,7 @@ namespace Aurora
         }
 
         // Four times a second: has the sky started or stopped, has the song
-        // moved on, has the computer's sound been changed somewhere else?
+        // moved on, has the computer's sound or brightness been changed somewhere else?
         void Poll()
         {
             // the desktop shortcut was opened again: come back to the front
@@ -411,11 +485,18 @@ namespace Aurora
 
             bool running = Running(), silent = SystemSound.Muted;
             float loud = SystemSound.Level;
+            // the screen eases to a new brightness and reports old ones on the way: let it settle
+            float bright = watch.Elapsed.TotalSeconds - shineSet < 1.5 ? shine : Brightness.Level;
             int second = player.Playing ? (int)player.Seconds : -2;
-            if (running == visualizerOn && silent == muted && loud == level && second == shownSecond) return;
+            if (running == visualizerOn && silent == muted && loud == level && bright == shine && second == shownSecond) return;
             visualizerOn = running;
             muted = silent;
             level = loud;
+            if (shine != bright)
+            {
+                shine = bright;
+                StartMotion();              // the sun glides to its new place
+            }
             if (WindowState == FormWindowState.Minimized) return;
             shownSecond = second;
             Redraw();
