@@ -10,6 +10,9 @@ namespace Aurora
     {
         public const float SunHome = -135, MoonHome = -45;     // top left and top right
         const float Travel = 2.0f;      // seconds the journey would take at approach speed
+        const float Bend = 1.8f;        // how much they slow on the way to the top
+        // degrees a second at which the sun leaves home and comes back to it
+        public const float HomeSpeed = 45 * Bend * 2 / Travel;
 
         // speed along the journey, as pairs: how far through (0..1), then how fast. It is
         // slowest in the middle, where one covers the other
@@ -64,7 +67,7 @@ namespace Aurora
         }
 
         // How far the two have come towards each other: 0 at home, 1 met.
-        float Met { get { return 1 - (float)Math.Pow(Clamp(Math.Abs(2 * at - 1)), 1.8); } }
+        float Met { get { return 1 - (float)Math.Pow(Clamp(Math.Abs(2 * at - 1)), Bend); } }
 
         // Their places on the circle; they meet at the top.
         public PointF SunAt() { return Deck.OnCircle(SunHome + 45 * Met, Deck.Orbit); }

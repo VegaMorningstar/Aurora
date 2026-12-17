@@ -33,7 +33,8 @@ namespace Aurora
         float level;                    // the computer's volume, as last drawn
         float shine;                    // the screen's brightness, or -1 where it cannot be set
         double shineSet = -9;           // when the sun last changed it
-        float lowered, grabbedAt;       // how far down the sun is, 0..1; where it was when pressed
+        float lowered;                  // how far down the orbit the sun is, 0..1
+        float offset;                   // degrees from the mouse to the middle of the sun, when pressed
         int shownSecond = -1;
         string drag;                    // what is being dragged or pressed, as named by Hit, or "move"
         Point grabbed, anchor;
@@ -182,7 +183,7 @@ namespace Aurora
             }
             else if (waiting)
             {
-                Glide(0, seconds);
+                Glide(0, seconds, false);
                 if (lowered == 0)
                 {
                     waiting = false;
@@ -192,7 +193,7 @@ namespace Aurora
             }
             else
             {
-                Glide(Rest, seconds);       // back down to where the brightness puts it
+                Glide(Rest, seconds, true);       // back down to where the brightness puts it
                 if (lowered == Rest) motion.Stop();
             }
             Redraw();
@@ -216,20 +217,17 @@ namespace Aurora
         // Where the sun belongs: at the top for full brightness, lower as the screen dims.
         float Rest { get { return shine < 0 ? 0 : 1 - shine; } }
 
-        PointF SunAt
-        {
-            get
-            {
-                PointF home = Deck.OnCircle(Eclipse.SunHome, Deck.Orbit);
-                return new PointF(home.X, home.Y + Deck.SunDrop * lowered);
-            }
-        }
+        // Down the left side of the orbit, where the eclipse takes it up and over.
+        float SunAngle { get { return Eclipse.SunHome - Deck.SunDrop * lowered; } }
+        PointF SunAt { get { return Deck.OnCircle(SunAngle, Deck.Orbit); } }
 
-        // Moves the sun towards a place, slowing as it arrives.
-        void Glide(float to, float seconds)
+        // Moves the sun along the orbit at the pace it has in the eclipse, so that the two run
+        // together as one movement. Settling slows it at the end.
+        void Glide(float to, float seconds, bool settling)
         {
-            float left = to - lowered, step = Math.Max(Math.Abs(left) * 8, .25f) * seconds;
-            lowered = Math.Abs(left) <= step ? to : lowered + Math.Sign(left) * step;
+            float left = Math.Abs(to - lowered), pace = Eclipse.HomeSpeed / Deck.SunDrop;
+            if (settling) pace = Math.Min(pace, Math.Max(left * 5, .1f));
+            lowered = left <= pace * seconds ? to : lowered + Math.Sign(to - lowered) * pace * seconds;
         }
 
         // ---- input ----
@@ -335,11 +333,14 @@ namespace Aurora
             Redraw();
         }
 
-        // The screen's brightness, from how far down the sun has been pulled.
-        void SetShine(float down)
+        // The screen's brightness: the sun follows the mouse round the orbit. Beyond either end
+        // it stays at the nearer one.
+        void SetShine(PointF p)
         {
             if (shine < 0) return;          // no screen to dim
-            float wanted = (float)Math.Round(1 - Math.Max(0f, Math.Min(1f, down)), 2);
+            float down = (Eclipse.SunHome - Angle(p) - offset + 720) % 360;
+            if (down > Deck.SunDrop) down = down < (Deck.SunDrop + 360) / 2 ? Deck.SunDrop : 0;
+            float wanted = (float)Math.Round(1 - down / Deck.SunDrop, 2);
             if (wanted == shine) return;
             Brightness.Level = shine = wanted;
             shineSet = watch.Elapsed.TotalSeconds;
@@ -364,11 +365,11 @@ namespace Aurora
             }
             if (part == "sun")
             {
-                // a press that does not move switches the theme; a drag slides it down and up
+                // a press that does not move switches the theme; a drag slides it along the orbit
                 drag = part;
                 moved = false;
                 grabbed = Cursor.Position;
-                grabbedAt = lowered;
+                offset = SunAngle - Angle(p);
                 return;
             }
             if (part == "theme") SwitchTheme();
@@ -402,9 +403,9 @@ namespace Aurora
             else if (drag == "band") SetLevel(p, true);
             else if (drag == "sun")
             {
-                int down = Cursor.Position.Y - grabbed.Y;
-                if (Math.Abs(down) > 6) moved = true;
-                if (moved) SetShine(grabbedAt + down / Zoom / Deck.SunDrop);
+                Point now = Cursor.Position;
+                if (Math.Abs(now.X - grabbed.X) > 6 || Math.Abs(now.Y - grabbed.Y) > 6) moved = true;
+                if (moved) SetShine(p);
             }
             else if (drag == "seek") SeekTo(p);
             else if (drag == "response") SetResponse(p);
