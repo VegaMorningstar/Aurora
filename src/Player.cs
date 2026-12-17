@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Windows.Media;
 
 namespace Aurora
@@ -10,19 +11,24 @@ namespace Aurora
     {
         readonly MediaPlayer media = new MediaPlayer();
         List<string> files;
-        int failures;
+        int failures;               // songs in a row that would not open
+        readonly int start;          // where the first press of play begins
 
         public string Playlist { get; private set; }
-        public int Current = -1;
+        public int Current = -1;     // place of the loaded song in the list; -1 before the first
         public bool Playing { get; private set; }
         public bool Loop;            // repeat the current song when it ends
-        public string Problem { get; private set; }
+        public string Problem { get; private set; }     // shown in place of the song name
         public event Action SongChanged;
 
         public Player()
         {
-            Playlist = Songs.Chosen;
+            // the default song, inside its own playlist; without one, the playlist picked last time
+            string opening = Songs.Default;
+            Playlist = opening != null ? Path.GetFileName(Path.GetDirectoryName(opening)) : Songs.Chosen;
             files = Songs.Files(Playlist);
+            if (opening != null)
+                start = Math.Max(0, files.FindIndex(delegate(string f) { return string.Equals(Path.GetFileName(f), Path.GetFileName(opening), StringComparison.OrdinalIgnoreCase); }));
             if (files.Count == 0) Problem = Songs.Set ? "No songs found" : "Set your songs folder";
             media.Volume = 0.8;
             media.MediaOpened += delegate { failures = 0; };
@@ -70,7 +76,7 @@ namespace Aurora
 
         public void Toggle()
         {
-            if (Current < 0) { Play(0); return; }
+            if (Current < 0) { Play(start); return; }
             Playing = !Playing;
             if (Playing) media.Play();
             else media.Pause();
@@ -78,7 +84,7 @@ namespace Aurora
 
         public void Step(int by)
         {
-            Play(Current < 0 ? 0 : Current + by);
+            Play(Current < 0 ? start : Current + by);
         }
 
         // Back restarts the song first, like most players.

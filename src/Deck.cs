@@ -6,7 +6,8 @@ using System.Drawing.Text;
 namespace Aurora
 {
     // How the player looks. Everything is measured from the centre of the play
-    // button, in units that the window multiplies up to screen pixels.
+    // button, in units that the window multiplies up to screen pixels. Angles are in
+    // degrees clockwise from the right: 90 is the bottom, 180 the left, 270 the top.
     static class Deck
     {
         public const float Orbit = 182;             // the circle the four small buttons sit on
@@ -27,6 +28,7 @@ namespace Aurora
 
         public static readonly Color Orange = Color.FromArgb(255, 146, 36);
 
+        // The point at an angle on a circle round the play button.
         public static PointF OnCircle(float degrees, float radius)
         {
             double a = degrees * Math.PI / 180;
@@ -46,6 +48,7 @@ namespace Aurora
                 g.FillEllipse(face, r);
         }
 
+        // A thick line with round ends along a circle.
         static void Arc(Graphics g, Color colour, float width, float radius, float start, float sweep)
         {
             if (Math.Abs(sweep) < 0.5f) return;
@@ -61,6 +64,7 @@ namespace Aurora
         {
             using (SolidBrush ring = new SolidBrush(Color.FromArgb(90, Theme.Track)))
                 g.FillEllipse(ring, -94, -94, 188, 188);
+            // song position on the left, response on the right, volume at the bottom
             Arc(g, Theme.Track, 12, RingRadius, RingStart, HalfRing);
             Arc(g, Theme.Violet, 12, RingRadius, RingStart, HalfRing * Math.Min(1f, done));
             Arc(g, Theme.Track, 12, RingRadius, 270 + Gap, HalfRing);
@@ -75,6 +79,7 @@ namespace Aurora
             Knob(g, Forward, SideRadius);
             Knob(g, LoopAt, LoopRadius);
 
+            // the round handles of the volume and response sliders
             PointF handle = OnCircle(VolumeStart + VolumeSweep * volume, RingRadius);
             PointF lively = OnCircle(ResponseStart + ResponseSweep * response, RingRadius);
             using (SolidBrush orange = new SolidBrush(Orange))
@@ -90,6 +95,7 @@ namespace Aurora
 
             using (SolidBrush ink = new SolidBrush(Theme.Ink))
             {
+                // play or pause, then previous and next
                 const float s = .88f;
                 if (playing)
                 {
@@ -197,6 +203,7 @@ namespace Aurora
                 g.FillPath(white, name);
         }
 
+        // Starts and stops the sky: violet while it runs, red while it does not.
         public static void Lamp(Graphics g, bool on)
         {
             Knob(g, PointF.Empty, OrbRadius);

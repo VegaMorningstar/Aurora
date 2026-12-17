@@ -14,6 +14,8 @@ namespace Aurora
         public static float Night = Dark ? 1 : 0;      // part-way while the switch is in motion
 
         public static readonly Color Violet = Color.FromArgb(124, 77, 232);
+
+        // The colour between light and dark that fits how far the switch has got.
         static Color Pick(Color light, Color dark) { return Mix(light, dark, Night); }
 
         static Color Mix(Color a, Color b, float t)
@@ -37,7 +39,6 @@ namespace Aurora
         }
         static Color Rgb(int r, int g, int b) { return Color.FromArgb(r, g, b); }
 
-        public static Color Backdrop { get { return Pick(Rgb(244, 243, 249), Rgb(45, 45, 49)); } }
         public static Color Raised { get { return Pick(Color.White, Rgb(74, 73, 80)); } }       // lit side of a button
         public static Color Low { get { return Pick(Rgb(226, 223, 240), Rgb(52, 51, 57)); } }  // shaded side
         public static Color Dish { get { return Pick(Rgb(235, 233, 246), Rgb(56, 55, 61)); } }
@@ -46,8 +47,6 @@ namespace Aurora
         public static Color Groove { get { return Pick(Color.White, Rgb(112, 108, 124)); } }
         public static Color Ink { get { return Words(Rgb(92, 82, 124), Rgb(218, 214, 232)); } }
         public static Color Title { get { return Words(Rgb(52, 40, 92), Rgb(240, 238, 248)); } }
-        public static Color Faint { get { return Pick(Rgb(128, 118, 160), Rgb(162, 156, 180)); } }
-        public static Color Off { get { return Pick(Rgb(188, 182, 208), Rgb(112, 108, 124)); } }
 
         static bool Load()
         {

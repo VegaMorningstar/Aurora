@@ -11,7 +11,8 @@ namespace Aurora
         public const float SunHome = -135, MoonHome = -45;     // top left and top right
         const float Travel = 2.0f;      // seconds the journey would take at approach speed
 
-        // speed along the journey: how far through, then how fast
+        // speed along the journey, as pairs: how far through (0..1), then how fast. It is
+        // slowest in the middle, where one covers the other
         static readonly float[] Pace = { 0,1,  .33f,1,  .45f,.5f,  .50f,.2f,  .555f,.2f,  .62f,.3f,  .69f,.36f,  .77f,1.35f,  .88f,1,  1,1 };
 
         float at = Theme.Dark ? 1 : 0;      // 0 = light, 1 = dark
@@ -29,9 +30,11 @@ namespace Aurora
             Theme.Set(goal == 1);
         }
 
+        // Clamp keeps a value in 0..1; Smooth also eases it at both ends.
         static float Clamp(float v) { return Math.Max(0f, Math.Min(1f, v)); }
         static float Smooth(float v) { v = Clamp(v); return v * v * (3 - 2 * v); }
 
+        // The pace at a point of the journey, eased between the pairs above.
         static float Speed(float q)
         {
             int i = 2;
@@ -39,8 +42,8 @@ namespace Aurora
             return Pace[i - 1] + (Pace[i + 1] - Pace[i - 1]) * Smooth((q - Pace[i - 2]) / (Pace[i] - Pace[i - 2]));
         }
 
-        // Moves the switch on; true when the colours changed with it.
-        public bool Step(float seconds)
+        // Moves the switch on, and the colours with it.
+        public void Step(float seconds)
         {
             parting = false;
             if (at != goal)
@@ -57,10 +60,7 @@ namespace Aurora
             glow += (want - glow) * Math.Min(1f, seconds * 7);
             if (glow < .004f && want == 0) glow = 0;
 
-            float night = Smooth((at - .2f) / .3f);
-            bool recolour = night != Theme.Night;
-            Theme.Night = night;
-            return recolour;
+            Theme.Night = Smooth((at - .2f) / .3f);
         }
 
         // How far the two have come towards each other: 0 at home, 1 met.
@@ -70,6 +70,8 @@ namespace Aurora
         public PointF SunAt() { return Deck.OnCircle(SunHome + 45 * Met, Deck.Orbit); }
         public PointF MoonAt() { return Deck.OnCircle(MoonHome - 45 * Met, Deck.Orbit); }
 
+        // Both buttons and everything between them, in player units. They touch when their
+        // centres are two button radii (48) apart.
         public void Draw(Graphics g)
         {
             PointF sun = SunAt(), moon = MoonAt();
@@ -101,6 +103,7 @@ namespace Aurora
             Rim(g, moon.X, moon.Y, glow);
         }
 
+        // The colour made more see-through: alpha 1 leaves it alone, 0 hides it.
         static Color Fade(Color colour, float alpha)
         {
             return Color.FromArgb((int)(colour.A * Clamp(alpha) + .5f), colour);
@@ -126,27 +129,29 @@ namespace Aurora
             return path;
         }
 
+        // A button face (rim, then dish, as in Deck.Knob) in the shape of the neck.
         static void Join(Graphics g, float x1, float x2, float r, float waist, float alpha)
         {
-            const float ThemeY = 0;     // drawn level, then turned to the line between the two
-            using (GraphicsPath outer = Neck(x1, x2, ThemeY, r, waist))
-            using (LinearGradientBrush face = new LinearGradientBrush(new PointF(0, ThemeY - r - 1), new PointF(0, ThemeY + r + 1),
+            const float y = 0;     // drawn level, then turned to the line between the two
+            using (GraphicsPath outer = Neck(x1, x2, y, r, waist))
+            using (LinearGradientBrush face = new LinearGradientBrush(new PointF(0, y - r - 1), new PointF(0, y + r + 1),
                        Fade(Theme.Raised, alpha), Fade(Theme.Low, alpha)))
                 g.FillPath(face, outer);
             float inner = r * .87f;
-            using (GraphicsPath dish = Neck(x1, x2, ThemeY, inner, waist))
-            using (LinearGradientBrush face = new LinearGradientBrush(new PointF(0, ThemeY - inner - 1), new PointF(0, ThemeY + inner + 1),
+            using (GraphicsPath dish = Neck(x1, x2, y, inner, waist))
+            using (LinearGradientBrush face = new LinearGradientBrush(new PointF(0, y - inner - 1), new PointF(0, y + inner + 1),
                        Fade(Theme.Dish, alpha), Fade(Theme.Raised, alpha)))
                 g.FillPath(face, dish);
         }
 
-        static void Halo(Graphics g, float x, float ThemeY, float t)
+        // The warm light round the eclipse. t: 0 = none, 1 = full.
+        static void Halo(Graphics g, float x, float y, float t)
         {
             if (t <= .004f) return;
             float r = 26 + 32 * t;
             using (GraphicsPath circle = new GraphicsPath())
             {
-                circle.AddEllipse(x - r, ThemeY - r, r * 2, r * 2);
+                circle.AddEllipse(x - r, y - r, r * 2, r * 2);
                 using (PathGradientBrush light = new PathGradientBrush(circle))
                 {
                     ColorBlend blend = new ColorBlend();        // from the rim inwards
@@ -170,16 +175,16 @@ namespace Aurora
         }
 
         // The bright edge round the moon and the glint on it.
-        static void Rim(Graphics g, float x, float ThemeY, float t)
+        static void Rim(Graphics g, float x, float y, float t)
         {
             if (t <= .004f) return;
             float[] widths = { 9, 5.5f, 3.4f * t + 1.2f };
             Color[] colours = { Fade(Color.FromArgb(255, 196, 90), .22f * t), Fade(Color.FromArgb(255, 196, 90), .4f * t), Fade(Color.FromArgb(255, 248, 222), t) };
             for (int i = 0; i < widths.Length; i++)
                 using (Pen ring = new Pen(colours[i], widths[i]))
-                    g.DrawEllipse(ring, x - 11.5f, ThemeY - 11.5f, 23, 23);
+                    g.DrawEllipse(ring, x - 11.5f, y - 11.5f, 23, 23);
 
-            float gx = x + 7.9f, gy = ThemeY - 7.9f;
+            float gx = x + 7.9f, gy = y - 7.9f;
             using (SolidBrush soft = new SolidBrush(Fade(Color.FromArgb(255, 210, 122), .45f * t)))
                 g.FillEllipse(soft, gx - 4, gy - 4, 8, 8);
             Color white = Fade(Color.FromArgb(255, 246, 223), t);
@@ -191,21 +196,22 @@ namespace Aurora
                 g.FillEllipse(core, gx - 1.8f, gy - 1.8f, 3.6f, 3.6f);
         }
 
-        public static void Sun(Graphics g, float x, float ThemeY, float rays, float r)
+        // rays: 0 = a plain disc, 1 = full rays. r: radius of the disc.
+        public static void Sun(Graphics g, float x, float y, float rays, float r)
         {
             using (SolidBrush fill = new SolidBrush(Theme.SunColour))
-                g.FillEllipse(fill, x - r, ThemeY - r, r * 2, r * 2);
+                g.FillEllipse(fill, x - r, y - r, r * 2, r * 2);
             if (rays <= .02f) return;
             for (int i = 0; i < 8; i++)
             {
                 float c = (float)Math.Cos(i * Math.PI / 4), s = (float)Math.Sin(i * Math.PI / 4);
                 float near = r + 3.5f, far = near + 3.5f * rays;
-                Line(g, Fade(Theme.SunColour, rays), 2.4f, x + c * near, ThemeY + s * near, x + c * far, ThemeY + s * far);
+                Line(g, Fade(Theme.SunColour, rays), 2.4f, x + c * near, y + s * near, x + c * far, y + s * far);
             }
         }
 
         // k: 0 = the crescent, 1 = the full dark disc that covers the sun.
-        public static void Moon(Graphics g, float x, float ThemeY, float k)
+        public static void Moon(Graphics g, float x, float y, float k)
         {
             const float r = 11, bite = r * .95f;
             float dx = 7 + k * 22, dy = -5 - k * 16;
@@ -216,15 +222,15 @@ namespace Aurora
             Color colour = Color.FromArgb((int)(own.R + (24 - own.R) * t), (int)(own.G + (20 - own.G) * t), (int)(own.B + (32 - own.B) * t));
             using (GraphicsPath shape = new GraphicsPath())
             {
-                if (d >= r + bite) shape.AddEllipse(x - r, ThemeY - r, r * 2, r * 2);
+                if (d >= r + bite) shape.AddEllipse(x - r, y - r, r * 2, r * 2);
                 else
                 {
                     // the outline is worked out from where the two circles cross, so its edge stays smooth
                     double toBite = Math.Atan2(dy, dx) * 180 / Math.PI;
                     float a = (float)(Math.Acos((d * d + r * r - bite * bite) / (2 * d * r)) * 180 / Math.PI);
                     float b = (float)(Math.Acos((d * d + bite * bite - r * r) / (2 * d * bite)) * 180 / Math.PI);
-                    shape.AddArc(x - r, ThemeY - r, r * 2, r * 2, (float)toBite + a, 360 - 2 * a);
-                    shape.AddArc(x + dx - bite, ThemeY + dy - bite, bite * 2, bite * 2, (float)toBite + 180 + b, -2 * b);
+                    shape.AddArc(x - r, y - r, r * 2, r * 2, (float)toBite + a, 360 - 2 * a);
+                    shape.AddArc(x + dx - bite, y + dy - bite, bite * 2, bite * 2, (float)toBite + 180 + b, -2 * b);
                     shape.CloseFigure();
                 }
                 using (SolidBrush fill = new SolidBrush(colour))

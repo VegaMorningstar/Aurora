@@ -15,8 +15,8 @@ namespace Aurora
         static readonly PointF ChartDeneb = new PointF(367, 342), ChartAltair = new PointF(1046, 633);
         static readonly PointF Deneb = new PointF(500, 640), Altair = new PointF(1387, 640);
 
-
-        const int LyraStars = 5;        // the first entries below
+        // places in the list below: Lyra is the first five, Vega the very first
+        const int LyraStars = 5, DenebStar = 5, AltairStar = 15;
 
         // x, y, radius
         static readonly float[][] Stars = {
@@ -32,12 +32,13 @@ namespace Aurora
             new float[] {1074,352,1.8f}, new float[] {1237,604,2.6f}, new float[] {1080,686,2},
             new float[] {1180,718,2} };
 
-
+        // Where the three main stars are: Vega, Deneb, Altair.
         public static PointF[] Twinklers()
         {
             return new PointF[] { Place(Stars[0][0], Stars[0][1]), Deneb, Altair };
         }
 
+        // From the chart to a 1920x1080 screen.
         static PointF Place(float x, float y)
         {
             double ax = ChartAltair.X - ChartDeneb.X, ay = ChartAltair.Y - ChartDeneb.Y;
@@ -50,6 +51,7 @@ namespace Aurora
                 (float)(Deneb.Y + zoom * (dx * Math.Sin(turn) + dy * Math.Cos(turn))));
         }
 
+        // A round spot, brightest in the middle. strength: 0..255.
         static void Glow(Graphics g, PointF at, float radius, Color colour, int strength)
         {
             using (GraphicsPath path = new GraphicsPath())
@@ -64,6 +66,7 @@ namespace Aurora
             }
         }
 
+        // Lets everything be drawn in 1920x1080 units whatever the screen.
         static Graphics Canvas(Bitmap layer)
         {
             Graphics g = Graphics.FromImage(layer);
@@ -161,6 +164,7 @@ namespace Aurora
             layer.UnlockBits(data);
         }
 
+        // The whole picture: the stars, cut off at the ridge, and a shade over the foreground.
         public static unsafe Bitmap Render(int screenWidth, int screenHeight)
         {
             Bitmap bitmap = new Bitmap(screenWidth, screenHeight, PixelFormat.Format32bppArgb);
@@ -189,7 +193,7 @@ namespace Aurora
 
             // Deneb and Altair take the same shape as Vega
             using (Graphics g = Canvas(bitmap))
-                foreach (int main in new int[] { 5, 15 })
+                foreach (int main in new int[] { DenebStar, AltairStar })
                     Sparkle(g, Place(Stars[main][0], Stars[main][1]), true);
 
             // the mountain hides whatever is below its ridge

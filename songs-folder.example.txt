@@ -1,6 +1,10 @@
 # The folder that holds your music. Each sub-folder of MP3 files becomes a playlist.
 # Replace the line below with its full path, for example  D:\Music\Playlists
+# or a path from Aurora's own folder, for example  ..\Playlists
 PUT-THE-PATH-TO-YOUR-SONGS-FOLDER-HERE
 
 # Optional: leave out any song whose file name contains some words, one per line.
 # skip: part of a file name
+
+# Optional: the song Aurora starts with each time it opens, as playlist\file name.
+# default: Cocktail\001 - First song.mp3

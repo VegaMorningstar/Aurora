@@ -6,8 +6,8 @@ namespace Aurora
     // premultiplied BGRA buffer. The softness of the upscale suits an aurora.
     public sealed class Renderer
     {
-        const int Scale = 4;
-        const float Opacity = 0.80f;
+        const int Scale = 4;            // screen pixels per grid cell
+        const float Opacity = 0.80f;    // of the brightest parts
 
         // Mountain ridge of the wallpaper, as x,y pairs on a 1920x1080 screen, traced
         // from the photo to within a pixel or so.
@@ -36,10 +36,10 @@ namespace Aurora
         public const float SoftAbove = 160f, SharpBelow = 470f;
         const int MaxBlur = 9;          // grid cells, about 36 screen pixels
 
-        public readonly int Width, Height, Top;
+        public readonly int Width, Height, Top;     // the strip of screen drawn on; below it is only mountain
         readonly float[] focus;         // per grid row: 0 = fully soft, 1 = sharp
-        readonly float[] line;
-        readonly int gw, gh;
+        readonly float[] line;          // a copy of one grid row, for blurring
+        readonly int gw, gh;            // grid size
         readonly float[] grid;          // premultiplied b,g,r,a
         readonly int[] skyline;         // per screen column, relative to Top
         readonly float[] noise = new float[1024];
@@ -86,6 +86,7 @@ namespace Aurora
             return rows;
         }
 
+        // Smooth random hills, 0..1, always the same for the same x.
         float Noise(float x)
         {
             int i = (int)Math.Floor(x);
@@ -113,6 +114,8 @@ namespace Aurora
         static readonly float[] Base = { 0.37f, 0.58f, 0.80f };   // lower edge, fraction of Height
         static readonly float[] Reach = { 0.30f, 0.34f, 0.19f };  // ray length, fraction of Height
 
+        // Adds up the light of the three curtains in every grid cell.
+        // s: the sound. t: how far the waves have drifted.
         void DrawGrid(Spectrum s, float t)
         {
             Array.Clear(grid, 0, grid.Length);
@@ -123,7 +126,7 @@ namespace Aurora
                 for (int gx = 0; gx < gw; gx++)
                 {
                     float u = (float)gx / gw;
-                    float band = BandAt(s, u, (c - 1) * 0.13f);
+                    float band = BandAt(s, u, (c - 1) * 0.13f);     // each curtain hears slightly different notes
                     // the soft upper curtain moves more: its own notes plus the beat
                     float lift = 1f;
                     if (c == 0)
@@ -135,6 +138,7 @@ namespace Aurora
                     float wave = (float)(Math.Sin(u * (5.0 + c * 1.7) + t * (0.35 + c * 0.11) + c * 2.1) * 0.105
                                        + Math.Sin(u * (13.0 - c * 2.0) - t * (0.55 - c * 0.08)) * 0.050
                                        + Math.Sin(u * 8.2 - t * 0.21 + c * 0.7) * 0.075);   // long swell shared by all bands
+                    // the curtain's lower edge, as a grid row; music lifts it
                     float edge = (Base[c] + wave - band * 0.17f * lift - s.Bass * 0.04f) * gh;
                     if (c == 2)
                     {
@@ -177,6 +181,7 @@ namespace Aurora
                     int bottom = Math.Min(gh - 1, (int)(edge + skirt) + 1);
                     for (int gy = top; gy <= bottom; gy++)
                     {
+                        // d: rows above the lower edge. h: 0 at the edge, 1 at the tip. i: the light here
                         float d = edge - gy, i, h = 0;
                         if (d >= 0)
                         {
@@ -274,6 +279,7 @@ namespace Aurora
             }
         }
 
+        // Draws a frame into Width x Height pixels of 4 bytes each (premultiplied BGRA).
         public unsafe void Render(Spectrum s, float time, byte* pixels)
         {
             DrawGrid(s, time);

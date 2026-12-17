@@ -47,15 +47,11 @@ You need Windows 10 or 11. Nothing else has to be installed: it builds with the 
    D:\Music\Playlists
    ```
 
-4. Start the player:
+   A path starting with `..` is taken from Aurora's own folder. Keep Aurora beside your playlists, write `..\Playlists`, and you can move the two together.
 
-   ```powershell
-   .\AuroraVisualizer.exe --control
-   ```
+4. Double-click `AuroraVisualizer.exe` to open the player. For a one-click start, make a desktop shortcut to it.
 
-A shortcut to `AuroraVisualizer.exe` with `--control` after the path gives you a one-click start from the desktop.
-
-`songs-folder.txt` stays on your computer and is never committed. To leave a song out, add a line such as `skip: part of the file name`.
+`songs-folder.txt` stays on your computer and is never committed. To leave a song out, add a line such as `skip: part of the file name`. To have Aurora open on the same song every time, play it from the playlist window and press **Set as default**, which adds a line such as `default: Cocktail\001 - First song.mp3`; it plays until you pick something else with the butterfly button. Without that line, Aurora opens on the playlist you picked last.
 
 ## Arranging your songs
 
@@ -96,13 +92,17 @@ These words in a folder's name become its emojis:
 
 ## Making it fit your wallpaper
 
-The aurora is shaped around one particular mountain wallpaper on a 1920 × 1080 screen. The wallpaper is not included. For a different picture, change the mountain ridge in `Renderer.cs` and the star positions in `Constellations.cs`. Other screen sizes scale from the same layout.
+The aurora is shaped around one particular mountain wallpaper on a 1920 × 1080 screen. The wallpaper is not included. For a different picture, change the mountain ridge in `src/Renderer.cs` and the star positions in `src/Constellations.cs`. Other screen sizes scale from the same layout.
 
 To check the look against a picture without starting anything:
 
 ```powershell
 .\AuroraVisualizer.exe --preview out.png loud my-wallpaper.jpg
 ```
+
+## Changing the code
+
+[DEVELOPING.md](DEVELOPING.md) explains how the code is laid out and where to make common changes.
 
 ## Licence
 

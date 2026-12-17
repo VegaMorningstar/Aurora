@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 
 namespace Aurora
 {
+    // The parts of Windows Core Audio used below. Keep every method, used or not, in this
+    // order: Windows finds them by position, not by name.
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
     class MMDeviceEnumeratorClass { }
 
@@ -52,6 +54,7 @@ namespace Aurora
     {
         public const int FftSize = 1024;
 
+        // the latest samples, mixed to mono, written round and round
         readonly float[] ring = new float[FftSize];
         int ringPos;
         IMMDeviceEnumerator enumerator;
@@ -63,9 +66,8 @@ namespace Aurora
         DateTime lastData = DateTime.UtcNow;
 
         public int SampleRate { get; private set; }
-        public string LastError { get; private set; }
-        public bool Ready { get { return capture != null; } }
 
+        // Starts listening to the default output.
         void Open()
         {
             if (enumerator == null) enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorClass();
@@ -82,6 +84,7 @@ namespace Aurora
             client.GetMixFormat(out format);
             try
             {
+                // the fields of WAVEFORMATEX, by position in bytes
                 channels = Marshal.ReadInt16(format, 2);
                 SampleRate = Marshal.ReadInt32(format, 4);
                 blockAlign = Marshal.ReadInt16(format, 12);
@@ -125,13 +128,8 @@ namespace Aurora
                     Close();
                 }
                 Open();
-                LastError = null;
             }
-            catch (Exception e)
-            {
-                LastError = e.Message;
-                Close();
-            }
+            catch (Exception) { Close(); }      // no device, or it is busy: the next check tries again
         }
 
         // Drains pending packets. Returns false when nothing has played recently.
@@ -149,7 +147,7 @@ namespace Aurora
                     int frames, flags;
                     long p, q;
                     capture.GetBuffer(out data, out frames, out flags, out p, out q);
-                    bool silent = (flags & 2) != 0;
+                    bool silent = (flags & 2) != 0;     // AUDCLNT_BUFFERFLAGS_SILENT
                     for (int i = 0; i < frames; i++)
                     {
                         float sum = 0;
@@ -170,15 +168,15 @@ namespace Aurora
                     capture.GetNextPacketSize(out packet);
                 }
             }
-            catch (COMException e)
+            catch (COMException)        // the device went away
             {
-                LastError = e.Message;
                 Close();
                 return false;
             }
             return (DateTime.UtcNow - lastData).TotalMilliseconds < 150;
         }
 
+        // The last FftSize samples, oldest first.
         public void CopyLatest(float[] destination)
         {
             for (int i = 0; i < FftSize; i++) destination[i] = ring[(ringPos + i) % FftSize];
@@ -192,21 +190,23 @@ namespace Aurora
     {
         public const int Bands = 32;
         public readonly float[] Level = new float[Bands];
-        public float Bass, Overall;
+        public float Bass, Overall;     // averages of the six lowest bands and of all of them
 
         readonly float[] re = new float[LoopbackAudio.FftSize];
         readonly float[] im = new float[LoopbackAudio.FftSize];
         readonly float[] window = new float[LoopbackAudio.FftSize];
         readonly float[] target = new float[Bands];
-        float peak = 0.02f;
+        float peak = 0.02f;             // the recent loudest, which counts as full
         public float Gain = 1f;         // the player's orange slider
 
         public Spectrum()
         {
+            // Hann window: fades both ends of each stretch of sound, so cutting it out adds no false notes
             for (int i = 0; i < window.Length; i++)
                 window[i] = 0.5f - 0.5f * (float)Math.Cos(2 * Math.PI * i / (window.Length - 1));
         }
 
+        // Takes the latest sound and moves the levels towards it.
         public void Analyze(LoopbackAudio audio)
         {
             audio.CopyLatest(re);
@@ -214,7 +214,7 @@ namespace Aurora
             Fft(re, im);
 
             double binHz = (double)audio.SampleRate / LoopbackAudio.FftSize;
-            double lo = 40, hi = 14000;
+            double lo = 40, hi = 14000;     // hertz; every band covers the same musical interval
             float loudest = 0;
             for (int b = 0; b < Bands; b++)
             {
@@ -264,6 +264,7 @@ namespace Aurora
             Overall = all / Bands;
         }
 
+        // Fast Fourier transform in place. The length must be a power of two.
         static void Fft(float[] re, float[] im)
         {
             int n = re.Length;

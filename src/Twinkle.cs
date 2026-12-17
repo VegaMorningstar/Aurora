@@ -2,8 +2,6 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
-using System.Runtime.InteropServices;
-using System.Windows.Forms;
 
 namespace Aurora
 {
@@ -13,8 +11,7 @@ namespace Aurora
     {
         const int Side = 52;    // on a 1080-line screen
 
-
-        readonly double speed, phase;
+        readonly double speed, phase;       // different for each star, so they do not blink together
         readonly int side;
 
         public Twinkle(PointF star, Rectangle screen, double speed, double phase)
@@ -28,8 +25,8 @@ namespace Aurora
                 screen.Y + (int)(star.Y * screen.Height / 1080f) - side / 2, side, side);
         }
 
-
-        public void Upload(bool pale)
+        // Draws the glow, blue unless pale.
+        public void Draw(bool pale)
         {
             using (Bitmap glow = new Bitmap(side, side, PixelFormat.Format32bppArgb))
             {
@@ -51,28 +48,16 @@ namespace Aurora
                     }
                 }
 
-                IntPtr screenDc = Native.GetDC(IntPtr.Zero);
-                IntPtr memoryDc = Native.CreateCompatibleDC(screenDc);
-                IntPtr handle = glow.GetHbitmap(Color.FromArgb(0));
-                IntPtr old = Native.SelectObject(memoryDc, handle);
-                Native.POINT position = new Native.POINT { X = Left, Y = Top };
-                Native.POINT origin = new Native.POINT();
-                Native.SIZE size = new Native.SIZE { W = side, H = side };
-                Native.BLENDFUNCTION opaque = new Native.BLENDFUNCTION { Alpha = 0, Format = 1 };
-                Native.UpdateLayeredWindow(Handle, screenDc, ref position, ref size, memoryDc, ref origin, 0, ref opaque, 2);
-                Native.SelectObject(memoryDc, old);
-                Native.DeleteObject(handle);
-                Native.DeleteDC(memoryDc);
-                Native.ReleaseDC(IntPtr.Zero, screenDc);
+                Upload(glow);
             }
         }
 
         // Two slow waves of different length, so the shimmer never looks mechanical.
-        public bool Shimmer(double seconds, double level)
+        public void Shimmer(double seconds, double level)
         {
             double wave = 0.65 * Math.Sin(seconds * speed + phase)
                         + 0.35 * Math.Sin(seconds * speed * 2.3 + phase * 1.7);
-            return SetOpacity((byte)((135 + 120 * wave) * level));
+            SetOpacity((byte)((135 + 120 * wave) * level));
         }
     }
 }

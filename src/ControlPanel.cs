@@ -2,73 +2,11 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
 namespace Aurora
 {
-    // A picture with see-through parts that is shown as a window: draw on it,
-    // then hand it to Windows. Clicks on the clear parts go to whatever is behind.
-    sealed class Surface : IDisposable
-    {
-        public readonly Graphics Canvas;
-        public readonly int Side;
-        readonly Bitmap picture;
-        readonly IntPtr memoryDc, bitmap, previous;
-
-        public Surface(int side)
-        {
-            Side = side;
-            Native.BITMAPINFOHEADER header = new Native.BITMAPINFOHEADER();
-            header.Size = Marshal.SizeOf(typeof(Native.BITMAPINFOHEADER));
-            header.Width = side;
-            header.Height = -side;      // top-down
-            header.Planes = 1;
-            header.BitCount = 32;
-            IntPtr bits;
-            memoryDc = Native.CreateCompatibleDC(IntPtr.Zero);
-            bitmap = Native.CreateDIBSection(memoryDc, ref header, 0, out bits, IntPtr.Zero, 0);
-            previous = Native.SelectObject(memoryDc, bitmap);
-            picture = new Bitmap(side, side, side * 4, PixelFormat.Format32bppPArgb, bits);
-            Canvas = Graphics.FromImage(picture);
-            Canvas.SmoothingMode = SmoothingMode.AntiAlias;
-            Canvas.PixelOffsetMode = PixelOffsetMode.HighQuality;
-        }
-
-        // Starts a fresh drawing with 0,0 in the middle, in player units.
-        public Graphics Begin(float zoom)
-        {
-            Canvas.ResetTransform();
-            Canvas.Clear(Color.Transparent);
-            Canvas.TranslateTransform(Side / 2f, Side / 2f);
-            Canvas.ScaleTransform(zoom, zoom);
-            return Canvas;
-        }
-
-        public void Show(Form window, byte opacity)
-        {
-            Canvas.Flush(FlushIntention.Sync);
-            Native.POINT position = new Native.POINT { X = window.Left, Y = window.Top };
-            Native.POINT origin = new Native.POINT();
-            Native.SIZE size = new Native.SIZE { W = Side, H = Side };
-            Native.BLENDFUNCTION blend = new Native.BLENDFUNCTION { Alpha = opacity, Format = 1 };
-            IntPtr screen = Native.GetDC(IntPtr.Zero);
-            Native.UpdateLayeredWindow(window.Handle, screen, ref position, ref size, memoryDc, ref origin, 0, ref blend, 2);
-            Native.ReleaseDC(IntPtr.Zero, screen);
-        }
-
-        public void Dispose()
-        {
-            Canvas.Dispose();
-            picture.Dispose();
-            Native.SelectObject(memoryDc, previous);
-            Native.DeleteObject(bitmap);
-            Native.DeleteDC(memoryDc);
-        }
-    }
-
     // The player window (Aurora 2.0): songs plus start/stop for the visualizer, which
     // is a separate process and keeps running when this window closes. It has no frame
     // or background; drag the play button to move it, scroll over it to resize.
@@ -85,11 +23,11 @@ namespace Aurora
         readonly float scale;
 
         float size = 0.65f;             // screen size of one player unit at 100% scaling
-        double last;
+        double last;                    // when the theme switch last moved
         Surface surface;
         Library library;                // the playlist window, while it is open
-        GraphicsPath name;
-        string named;
+        GraphicsPath name;              // the song name as outlines, kept until it changes
+        string named;                   // the words those outlines spell
         bool visualizerOn, switching, quitting;
         int shownSecond = -1;
         string drag;                    // "move", "volume", "seek" or "response" while the button is down
@@ -116,7 +54,7 @@ namespace Aurora
 
             player.SongChanged += delegate { Redraw(); };
             timer.Interval = 250;
-            timer.Tick += delegate { Refresh_(); };
+            timer.Tick += delegate { Poll(); };
             motion.Interval = 15;
             motion.Tick += delegate { Animate(); };   // runs only while the theme is switching
 
@@ -132,8 +70,8 @@ namespace Aurora
             get
             {
                 CreateParams p = base.CreateParams;
-                p.ExStyle |= 0x80000;       // layered
-                p.Style |= 0x20000;         // the taskbar button can still minimise it
+                p.ExStyle |= Native.WS_EX_LAYERED;
+                p.Style |= Native.WS_MINIMIZEBOX;     // the taskbar button can still minimise it
                 return p;
             }
         }
@@ -172,6 +110,7 @@ namespace Aurora
 
         // ---- drawing ----
 
+        // Draws the whole player. Called when something changes, not continuously.
         void Redraw()
         {
             if (surface == null || !IsHandleCreated || WindowState == FormWindowState.Minimized) return;
@@ -244,7 +183,7 @@ namespace Aurora
         void ToggleVisualizer()
         {
             if (Running()) SignalStop();
-            else Process.Start(Application.ExecutablePath);
+            else Process.Start(Application.ExecutablePath, "--sky");
         }
 
         void ToggleLibrary()
@@ -267,6 +206,7 @@ namespace Aurora
 
         static float Angle(PointF p) { return (float)(Math.Atan2(p.Y, p.X) * 180 / Math.PI); }
 
+        // Which control is under a point, or null. The ring's parts are told apart by angle.
         string Hit(PointF p)
         {
             PointF sun = switching ? eclipse.SunAt() : Deck.OnCircle(Eclipse.SunHome, Deck.Orbit);
@@ -289,21 +229,24 @@ namespace Aurora
             return null;
         }
 
-        // Jumps to the point of the song under the mouse; past either end of the ring it stays at that end.
+        // Degrees from the start of one of the two upper sliders, as 0..1. Past either end it stays at that end.
+        static float Along(float degrees)
+        {
+            degrees = (degrees + 720) % 360;
+            if (degrees > Deck.HalfRing) degrees = degrees < Deck.HalfRing + (360 - Deck.HalfRing) / 2 ? Deck.HalfRing : 0;
+            return degrees / Deck.HalfRing;
+        }
+
+        // Jumps to the point of the song under the mouse.
         void SeekTo(PointF p)
         {
-            float along = (Angle(p) - Deck.RingStart + 720) % 360;
-            if (along > Deck.HalfRing) along = along < Deck.HalfRing + (360 - Deck.HalfRing) / 2 ? Deck.HalfRing : 0;
-            player.Seek(Math.Min(0.995f, along / Deck.HalfRing));   // the very end would skip to the next song
+            player.Seek(Math.Min(0.995f, Along(Angle(p) - Deck.RingStart)));   // the very end would skip to the next song
             Redraw();
         }
 
         void SetResponse(PointF p)
         {
-            // degrees anticlockwise from the end by the next button
-            float along = (Deck.ResponseStart - Angle(p) + 720) % 360;
-            if (along > Deck.HalfRing) along = along < Deck.HalfRing + (360 - Deck.HalfRing) / 2 ? Deck.HalfRing : 0;
-            Response.Value = along / Deck.HalfRing;
+            Response.Value = Along(Deck.ResponseStart - Angle(p));      // anticlockwise, from the next button up
             Redraw();
         }
 
@@ -412,7 +355,8 @@ namespace Aurora
             signal.Dispose();
         }
 
-        void Refresh_()
+        // Four times a second: has the sky started or stopped, has the song moved on?
+        void Poll()
         {
             // the desktop shortcut was opened again: come back to the front
             if (showRequest.WaitOne(0))

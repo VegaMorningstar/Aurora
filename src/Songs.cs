@@ -11,10 +11,12 @@ namespace Aurora
         // Where the songs are is set on each computer, in songs-folder.txt beside the app.
         const string Settings = "songs-folder.txt";
         static readonly List<string> Skipped = new List<string>();   // files whose names hold one of these are left out
+        static string wanted = "";     // the "default:" line, as playlist\file name
         public static string Root = Load();
 
         public static bool Set { get { return Directory.Exists(Root); } }
 
+        // Reads songs-folder.txt: the folder, and any "skip:" and "default:" lines.
         static string Load()
         {
             string root = "";
@@ -30,14 +32,25 @@ namespace Aurora
                         {
                             if (text.Substring(5).Trim().Length > 0) Skipped.Add(text.Substring(5).Trim());
                         }
+                        else if (text.StartsWith("default:", StringComparison.OrdinalIgnoreCase)) wanted = text.Substring(8).Trim();
                         else if (root.Length == 0) root = Environment.ExpandEnvironmentVariables(text);
                     }
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
-            return root;
+            return Full(root);
         }
 
+        // A path such as ..\Playlists starts from the app's own folder, so the two can move together.
+        static string Full(string root)
+        {
+            if (root.Length == 0) return root;
+            try { return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory ?? "", root)); }
+            catch (ArgumentException) { return ""; }        // not a path: the player asks for one
+            catch (NotSupportedException) { return ""; }
+        }
+
+        // The playlist used when none has been picked.
         static string First()
         {
             string[] all = Playlists();
@@ -82,6 +95,40 @@ namespace Aurora
             int dash = name.IndexOf(" - ", StringComparison.Ordinal);
             int number;
             return dash > 0 && int.TryParse(name.Substring(0, dash), out number) ? name.Substring(dash + 3) : name;
+        }
+
+        // The song to start with each time Aurora opens, or null if none is set or it is gone.
+        public static string Default
+        {
+            get
+            {
+                try
+                {
+                    string file = wanted.Length > 0 && Set ? Path.Combine(Root, wanted) : "";
+                    return File.Exists(file) ? file : null;
+                }
+                catch (ArgumentException) { return null; }      // not a usable path
+            }
+        }
+
+        // Writes the song into songs-folder.txt, leaving its other lines alone. False if it cannot.
+        public static bool SetDefault(string song)
+        {
+            string name = Path.Combine(Path.GetFileName(Path.GetDirectoryName(song)), Path.GetFileName(song));
+            try
+            {
+                string file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory ?? "", Settings);
+                List<string> lines = new List<string>(File.ReadAllLines(file));
+                Predicate<string> old = delegate(string line) { return line.Trim().Trim('"').StartsWith("default:", StringComparison.OrdinalIgnoreCase); };
+                int at = lines.FindIndex(old);
+                lines.RemoveAll(old);
+                lines.Insert(at < 0 ? lines.Count : at, "default: " + name);
+                File.WriteAllLines(file, lines.ToArray());
+                wanted = name;
+                return true;
+            }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
         }
 
         // The playlist picked last time.

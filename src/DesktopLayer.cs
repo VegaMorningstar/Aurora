@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -8,7 +9,7 @@ namespace Aurora
     // under all other windows, just above the wallpaper.
     class DesktopLayer : Form
     {
-        static bool arranging;
+        static bool arranging;      // true only while Arrange itself is moving layers
 
         public DesktopLayer()
         {
@@ -28,15 +29,36 @@ namespace Aurora
             SetProp(Handle, "NonRudeHWND", new IntPtr(1));     // tells Windows this is not a full-screen app
         }
 
+        // the same call as Native.UpdateLayeredWindow, leaving out everything but the opacity
         [DllImport("user32.dll", EntryPoint = "UpdateLayeredWindow")]
         static extern bool FadeLayeredWindow(IntPtr hwnd, IntPtr screenDc, IntPtr position, IntPtr size,
             IntPtr sourceDc, IntPtr sourcePosition, int key, ref Native.BLENDFUNCTION blend, int flags);
 
-        public bool SetOpacity(byte alpha)
+        // Gives the layer its picture, for layers that are drawn once. It starts invisible
+        // and SetOpacity brings it in.
+        protected void Upload(Bitmap picture)
         {
-            Native.BLENDFUNCTION blend = new Native.BLENDFUNCTION { Alpha = alpha, Format = 1 };
-            return FadeLayeredWindow(Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero,
-                IntPtr.Zero, IntPtr.Zero, 0, ref blend, 2);
+            IntPtr screenDc = Native.GetDC(IntPtr.Zero);
+            IntPtr memoryDc = Native.CreateCompatibleDC(screenDc);
+            IntPtr handle = picture.GetHbitmap(Color.FromArgb(0));
+            IntPtr old = Native.SelectObject(memoryDc, handle);
+            Native.POINT position = new Native.POINT { X = Left, Y = Top };
+            Native.POINT origin = new Native.POINT();
+            Native.SIZE size = new Native.SIZE { W = Width, H = Height };
+            Native.BLENDFUNCTION blend = Native.Blend(0);
+            Native.UpdateLayeredWindow(Handle, screenDc, ref position, ref size, memoryDc, ref origin, 0, ref blend, Native.ULW_ALPHA);
+            Native.SelectObject(memoryDc, old);
+            Native.DeleteObject(handle);
+            Native.DeleteDC(memoryDc);
+            Native.ReleaseDC(IntPtr.Zero, screenDc);
+        }
+
+        // Fades the whole layer without touching its picture, which costs almost nothing.
+        public void SetOpacity(byte alpha)
+        {
+            Native.BLENDFUNCTION blend = Native.Blend(alpha);
+            FadeLayeredWindow(Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero,
+                IntPtr.Zero, IntPtr.Zero, 0, ref blend, Native.ULW_ALPHA);
         }
 
         protected override CreateParams CreateParams
@@ -44,19 +66,18 @@ namespace Aurora
             get
             {
                 CreateParams p = base.CreateParams;
-                // layered, click-through, hidden from Alt+Tab, never takes focus
-                p.ExStyle |= 0x80000 | 0x20 | 0x80 | 0x08000000;
+                p.ExStyle |= Native.WS_EX_LAYERED | Native.WS_EX_TRANSPARENT | Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE;
                 return p;
             }
         }
 
         protected override void WndProc(ref Message m)
         {
-            // WM_WINDOWPOSCHANGING: nothing may move a layer up the stack
-            if (m.Msg == 0x46 && !arranging)
+            // nothing may move a layer up the stack
+            if (m.Msg == Native.WM_WINDOWPOSCHANGING && !arranging)
             {
                 Native.WINDOWPOS pos = (Native.WINDOWPOS)Marshal.PtrToStructure(m.LParam, typeof(Native.WINDOWPOS));
-                pos.Flags |= 0x4;   // SWP_NOZORDER
+                pos.Flags |= Native.SWP_NOZORDER;
                 Marshal.StructureToPtr(pos, m.LParam, false);
             }
             base.WndProc(ref m);
@@ -66,7 +87,7 @@ namespace Aurora
         public void Adopt()
         {
             IntPtr desktop = Native.FindWindow("Progman", null);
-            if (desktop != IntPtr.Zero) Native.SetWindowLongPtr(Handle, -8, desktop);
+            if (desktop != IntPtr.Zero) Native.SetWindowLongPtr(Handle, Native.GWLP_HWNDPARENT, desktop);
         }
 
         // Sends the layers to the bottom. Pass the upper ones first: each goes
@@ -75,7 +96,8 @@ namespace Aurora
         {
             arranging = true;
             foreach (DesktopLayer layer in topDown)
-                Native.SetWindowPos(layer.Handle, new IntPtr(1), 0, 0, 0, 0, 0x13);
+                Native.SetWindowPos(layer.Handle, Native.HWND_BOTTOM, 0, 0, 0, 0,
+                    Native.SWP_NOSIZE | Native.SWP_NOMOVE | Native.SWP_NOACTIVATE);
             arranging = false;
         }
     }
