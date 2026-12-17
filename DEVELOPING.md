@@ -41,7 +41,7 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 | `Overlay.cs` | The aurora's window: timing, fading in and out, resting when hidden or quiet |
 | `Renderer.cs` | Draws the aurora; holds the mountain ridge and the colours of the curtains |
 | `Audio.cs` | Listens to the sound and turns it into 32 levels |
-| `Constellations.cs` | Draws the stars, once |
+| `Constellations.cs` | Draws the stars and the quote in the corner, once |
 | `Twinkle.cs` | The shimmer over Vega, Deneb and Altair |
 | `DesktopLayer.cs` | Base for all of these windows: click-through, just above the wallpaper |
 
@@ -71,6 +71,7 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 ## Common changes
 
 - **Another wallpaper:** change `Ridge` in `Renderer.cs`, then `Deneb` and `Altair` in `Constellations.cs`. Both use a 1920 × 1080 screen and are scaled to the real one. Check the result with `--preview`.
+- **The quote in the corner:** `Quote`, with its size and place beside it, in `Constellations.cs`.
 - **Aurora colours:** `Curtains` in `Renderer.cs`.
 - **How lively it is:** `Gain` in `Response.cs` for the slider's range, and `Smooth` in `Audio.cs` for how fast it rises and falls.
 - **Frame rate:** `ActiveMs` in `Overlay.cs`. This is the biggest single factor in CPU use.

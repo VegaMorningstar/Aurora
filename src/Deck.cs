@@ -207,7 +207,7 @@ namespace Aurora
         }
 
         // Handwriting for the song name, or the plain Windows font where it is missing.
-        static FontFamily Family()
+        public static FontFamily Family()
         {
             try { return new FontFamily("Segoe Script"); }
             catch (ArgumentException) { return new FontFamily("Segoe UI"); }
