@@ -12,7 +12,7 @@ namespace Aurora
     // or background; drag the play button to move it, scroll over it to resize.
     sealed class ControlPanel : Form
     {
-        const float Reach = 244;        // half the window in player units: the orbit and the eclipse's halo
+        const float Reach = 252;        // half the window in player units: the orbit and the eclipse's halo
 
         readonly Player player = new Player();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
@@ -36,6 +36,7 @@ namespace Aurora
         float lowered;                  // how far down the orbit the sun is, 0..1
         float offset;                   // degrees from the mouse to the middle of the sun, when pressed
         int shownSecond = -1;
+        int shownHour = -1;             // when the moon was last drawn
         string drag;                    // what is being dragged or pressed, as named by Hit, or "move"
         Point grabbed, anchor;
         bool moved;
@@ -107,7 +108,7 @@ namespace Aurora
         void ToCorner()
         {
             Rectangle area = Screen.PrimaryScreen.WorkingArea;
-            int edge = (int)Math.Ceiling((Deck.Orbit + Deck.OrbRadius) * Zoom) + (int)(6 * scale);
+            int edge = (int)Math.Ceiling((Deck.Orbit + Deck.SkyRadius) * Zoom) + (int)(6 * scale);
             SetMiddle(new Point(area.Left + edge, area.Bottom - edge));
         }
 
@@ -131,6 +132,7 @@ namespace Aurora
                 name = Deck.Name(title);
                 named = title;
             }
+            shownHour = DateTime.UtcNow.Hour;
             Graphics g = surface.Begin(Zoom);
             Deck.Middle(g, player.Playing, player.Loop,
                 player.Length > 0 ? (float)(player.Seconds / player.Length) : 0, player.Volume, Response.Value);
@@ -154,8 +156,8 @@ namespace Aurora
             if (switching) eclipse.Draw(g);
             else
             {
-                Button(g, SunAt, delegate { Deck.Knob(g, PointF.Empty, Deck.OrbRadius); Eclipse.Sun(g, 0, 0, 1, 6); });
-                Button(g, Eclipse.MoonHome, delegate { Deck.Knob(g, PointF.Empty, Deck.OrbRadius); Eclipse.Moon(g, 0, 0, 0); });
+                Button(g, SunAt, delegate { Eclipse.SunButton(g); });
+                Button(g, Eclipse.MoonHome, delegate { Eclipse.MoonButton(g); });
             }
         }
 
@@ -270,8 +272,8 @@ namespace Aurora
         {
             PointF sun = switching ? eclipse.SunAt() : SunAt;
             PointF moon = switching ? eclipse.MoonAt() : Deck.OnCircle(Eclipse.MoonHome, Deck.Orbit);
-            if (Distance(p, sun) <= Deck.OrbRadius) return switching || waiting ? "theme" : "sun";
-            if (Distance(p, moon) <= Deck.OrbRadius) return "theme";
+            if (Distance(p, sun) <= Deck.SkyRadius) return switching || waiting ? "theme" : "sun";
+            if (Distance(p, moon) <= Deck.SkyRadius) return "theme";
             if (Distance(p, Deck.OnCircle(Deck.LampAngle, Deck.Orbit)) <= Deck.OrbRadius) return "visualizer";
             if (Distance(p, Deck.OnCircle(Deck.ClefAngle, Deck.Orbit)) <= Deck.OrbRadius) return "playlists";
             if (Distance(p, Deck.MinimiseAt) <= Deck.EarRadius) return "minimise";
@@ -493,7 +495,8 @@ namespace Aurora
             // the screen eases to a new brightness and reports old ones on the way: let it settle
             float bright = watch.Elapsed.TotalSeconds - shineSet < 1.5 ? shine : Brightness.Level;
             int second = player.Playing ? (int)player.Seconds : -2;
-            if (running == visualizerOn && silent == muted && loud == level && bright == shine && second == shownSecond) return;
+            if (running == visualizerOn && silent == muted && loud == level && bright == shine && second == shownSecond
+                && shownHour == DateTime.UtcNow.Hour) return;        // the moon changes a little every hour
             visualizerOn = running;
             muted = silent;
             level = loud;

@@ -54,6 +54,7 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 | `ControlPanel.cs` | The player's window: mouse, keyboard, starting and stopping the sky |
 | `Deck.cs` | What the player looks like, and its measurements |
 | `Eclipse.cs` | The sun and moon switch |
+| `MoonPhase.cs` | Works out the phase of the moon from the date |
 | `Theme.cs` | The player's light and dark colours |
 | `Player.cs` | Plays a list of songs |
 | `SystemSound.cs` | The volume and mute of the whole computer |

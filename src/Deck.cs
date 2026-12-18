@@ -13,6 +13,7 @@ namespace Aurora
         public const float Orbit = 182;             // the circle the small outer buttons sit on
         public const float LampAngle = 135, ClefAngle = 45;    // bottom left and bottom right
         public const float OrbRadius = 24;
+        public const float SkyRadius = 28;          // of the sun and moon; much larger and the sun meets minimise at its lowest
         public const float EarRadius = 15;          // of minimise, close, mute and next quote
         const float ClefHeight = 34;
         public const float RingRadius = 85, DiscRadius = 66, SideRadius = 32, LoopRadius = 22;

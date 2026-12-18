@@ -9,6 +9,8 @@ namespace Aurora
     sealed class Eclipse
     {
         public const float SunHome = -135, MoonHome = -45;     // top left and top right
+        // the two are drawn in the units of the other buttons, then made this much larger
+        public const float Grow = Deck.SkyRadius / Deck.OrbRadius;
         const float Travel = 2.0f;      // seconds the journey would take at approach speed
         const float Bend = 1.8f;        // how much they slow on the way to the top
         // degrees a second at which the sun leaves home and comes back to it
@@ -73,11 +75,15 @@ namespace Aurora
         public PointF SunAt() { return Deck.OnCircle(SunHome + 45 * Met, Deck.Orbit); }
         public PointF MoonAt() { return Deck.OnCircle(MoonHome - 45 * Met, Deck.Orbit); }
 
-        // Both buttons and everything between them, in player units. They touch when their
-        // centres are two button radii (48) apart.
+        // Both buttons and everything between them. In the units used here, before Grow, they
+        // touch when their centres are two button radii (48) apart.
         public void Draw(Graphics g)
         {
+            GraphicsState plain = g.Save();
+            g.ScaleTransform(Grow, Grow);
             PointF sun = SunAt(), moon = MoonAt();
+            sun = new PointF(sun.X / Grow, sun.Y / Grow);
+            moon = new PointF(moon.X / Grow, moon.Y / Grow);
             PointF middle = new PointF((sun.X + moon.X) / 2, (sun.Y + moon.Y) / 2);
             float dx = moon.X - sun.X, dy = moon.Y - sun.Y;
             float apart = (float)Math.Sqrt(dx * dx + dy * dy), near = Clamp(1 - apart / 46);
@@ -104,6 +110,22 @@ namespace Aurora
             Sun(g, sun.X, sun.Y, 1 - morph, 6 + 5 * morph);
             Moon(g, moon.X, moon.Y, morph);
             Rim(g, moon.X, moon.Y, glow);
+            g.Restore(plain);
+        }
+
+        // Each button at rest, with its middle at 0,0.
+        public static void SunButton(Graphics g)
+        {
+            g.ScaleTransform(Grow, Grow);
+            Deck.Knob(g, PointF.Empty, Deck.OrbRadius);
+            Sun(g, 0, 0, 1, 6);
+        }
+
+        public static void MoonButton(Graphics g)
+        {
+            g.ScaleTransform(Grow, Grow);
+            Deck.Knob(g, PointF.Empty, Deck.OrbRadius);
+            Moon(g, 0, 0, 0);
         }
 
         // The colour made more see-through: alpha 1 leaves it alone, 0 hides it.
@@ -213,32 +235,41 @@ namespace Aurora
             }
         }
 
-        // k: 0 = the crescent, 1 = the full dark disc that covers the sun.
+        // The moon as it looks tonight from the northern half of the world: lit on the right while
+        // it grows, on the left while it shrinks, with the rest faint so that a new moon still shows.
+        // k: 0 = tonight's moon, 1 = the full dark disc that covers the sun.
         public static void Moon(Graphics g, float x, float y, float k)
         {
-            const float r = 11, bite = r * .95f;
-            float dx = 7 + k * 22, dy = -5 - k * 16;
-            float d = (float)Math.Sqrt(dx * dx + dy * dy);
+            Moon(g, x, y, k, MoonPhase.At(DateTime.UtcNow));
+        }
+
+        public static void Moon(Graphics g, float x, float y, float k, double phase)
+        {
+            const float r = 11;
             float t = Smooth(k * 1.3f);
             // violet on the white button, light yellow on the dark one
             Color own = Theme.MoonColour;
             Color colour = Color.FromArgb((int)(own.R + (24 - own.R) * t), (int)(own.G + (20 - own.G) * t), (int)(own.B + (32 - own.B) * t));
-            using (GraphicsPath shape = new GraphicsPath())
+            using (SolidBrush faint = new SolidBrush(Fade(colour, .24f)))
+                g.FillEllipse(faint, x - r, y - r, r * 2, r * 2);
+
+            // the edge of the light is half an ellipse: bulging to the lit side in a crescent, straight
+            // at a quarter, and to the other side when more than half is lit
+            float edge = (float)Math.Cos(phase * Math.PI / 180);
+            edge += (-1 - edge) * t;
+            float wide = Math.Max(.01f, r * Math.Abs(edge));
+            GraphicsState plain = g.Save();
+            g.TranslateTransform(x, y);
+            if (phase > 180) g.ScaleTransform(-1, 1);
+            using (GraphicsPath lit = new GraphicsPath())
+            using (SolidBrush fill = new SolidBrush(colour))
             {
-                if (d >= r + bite) shape.AddEllipse(x - r, y - r, r * 2, r * 2);
-                else
-                {
-                    // the outline is worked out from where the two circles cross, so its edge stays smooth
-                    double toBite = Math.Atan2(dy, dx) * 180 / Math.PI;
-                    float a = (float)(Math.Acos((d * d + r * r - bite * bite) / (2 * d * r)) * 180 / Math.PI);
-                    float b = (float)(Math.Acos((d * d + bite * bite - r * r) / (2 * d * bite)) * 180 / Math.PI);
-                    shape.AddArc(x - r, y - r, r * 2, r * 2, (float)toBite + a, 360 - 2 * a);
-                    shape.AddArc(x + dx - bite, y + dy - bite, bite * 2, bite * 2, (float)toBite + 180 + b, -2 * b);
-                    shape.CloseFigure();
-                }
-                using (SolidBrush fill = new SolidBrush(colour))
-                    g.FillPath(fill, shape);
+                lit.AddArc(-r, -r, r * 2, r * 2, -90, 180);
+                lit.AddArc(-wide, -r, wide * 2, r * 2, 90, edge > 0 ? -180 : 180);
+                lit.CloseFigure();
+                g.FillPath(fill, lit);
             }
+            g.Restore(plain);
         }
     }
 }
