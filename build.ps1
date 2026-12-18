@@ -22,4 +22,5 @@ Move-Item $new $app
 Get-ChildItem "$PSScriptRoot\AuroraVisualizer.old*.exe" | Remove-Item -ErrorAction SilentlyContinue
 
 if (-not (Test-Path "$PSScriptRoot\songs-folder.txt")) { Copy-Item "$PSScriptRoot\songs-folder.example.txt" "$PSScriptRoot\songs-folder.txt" }
+if (-not (Test-Path "$PSScriptRoot\quotes.txt")) { Copy-Item "$PSScriptRoot\quotes.example.txt" "$PSScriptRoot\quotes.txt" }
 exit 0

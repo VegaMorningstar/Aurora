@@ -43,7 +43,7 @@ namespace Aurora
                         }
                     g.DrawImageUnscaled(layer, 0, renderer.Top);
                     using (Bitmap stars = Constellations.Render(1920, 1080)) g.DrawImageUnscaled(stars, 0, 0);
-                    QuoteLayer.Write(g, QuoteLayer.Quotes[0]);
+                    if (QuoteLayer.Quotes.Length > 0) QuoteLayer.Write(g, QuoteLayer.Quotes[0]);
                 }
                 full.Save(path, ImageFormat.Png);
             }

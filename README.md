@@ -13,7 +13,7 @@ Waves of blue, purple, teal and orange move behind your windows in time with wha
 - Reacts to any sound the computer plays, not only songs from Aurora.
 - Sits just above the wallpaper, so it never covers a window.
 - Draws the Lyra, Cygnus and Aquila constellations, with a soft twinkle on Vega, Deneb and Altair.
-- Shows a few words in the bottom right corner, by Poe, by Frost and from Baahubali, changed with a button on the player.
+- Shows quotes of your own in the bottom right corner, changed with a button on the player.
 - Rests when there is no sound, or when a full-screen or maximised window hides the desktop.
 
 **The player**
@@ -54,7 +54,9 @@ You need Windows 10 or 11. Nothing else has to be installed: it builds with the 
 
 4. Double-click `AuroraVisualizer.exe` to open the player. For a one-click start, make a desktop shortcut to it.
 
-`songs-folder.txt` stays on your computer and is never committed. To leave a song out, add a line such as `skip: part of the file name`. To have Aurora open on the same song every time, play it from the playlist window and press **Set as default**, which adds a line such as `default: Cocktail\001 - First song.mp3`; it plays until you pick something else with the treble clef button. Without that line, Aurora opens on the playlist you picked last.
+The quotes in the corner of the desktop are in `quotes.txt`, which the build also creates: write your own in place of the examples, with an empty line between quotes.
+
+`songs-folder.txt` and `quotes.txt` stay on your computer and are never committed. To leave a song out, add a line such as `skip: part of the file name`. To have Aurora open on the same song every time, play it from the playlist window and press **Set as default**, which adds a line such as `default: Cocktail\001 - First song.mp3`; it plays until you pick something else with the treble clef button. Without that line, Aurora opens on the playlist you picked last.
 
 ## Arranging your songs
 

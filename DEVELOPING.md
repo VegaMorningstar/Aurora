@@ -75,7 +75,7 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 ## Common changes
 
 - **Another wallpaper:** change `Ridge` in `Renderer.cs`, then `Deneb` and `Altair` in `Constellations.cs`. Both use a 1920 × 1080 screen and are scaled to the real one. Check the result with `--preview`.
-- **The quotes in the corner:** `Quotes`, with their size and place beside them, in `QuoteLayer.cs`. The next button goes through any number in turn.
+- **The quotes in the corner:** the words are in `quotes.txt` beside the app (ignored by git; `quotes.example.txt` shows the layout). Their size and place are in `QuoteLayer.cs`.
 - **Aurora colours:** `Curtains` in `Renderer.cs`.
 - **How lively it is:** `Gain` in `Response.cs` for the slider's range, and `Smooth` in `Audio.cs` for how fast it rises and falls.
 - **Frame rate:** `ActiveMs` in `Overlay.cs`. This is the biggest single factor in CPU use.
@@ -93,4 +93,5 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 | Setting | Place |
 |---|---|
 | Songs folder, skipped songs, default song | `songs-folder.txt` beside the app (ignored by git) |
+| The quotes in the corner | `quotes.txt` beside the app (ignored by git) |
 | Last playlist, light or dark | `%APPDATA%\Aurora` on each computer |

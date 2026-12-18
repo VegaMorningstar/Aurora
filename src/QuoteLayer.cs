@@ -2,22 +2,17 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.IO;
 using System.Windows.Forms;
 
 namespace Aurora
 {
     // The words in the bottom right corner. The player's next button changes them: one fades out,
     // the next fades in. Each is drawn once, when its turn comes; a fade only changes the window's opacity.
+    // The words are set on each computer, in quotes.txt beside the app.
     sealed class QuoteLayer : DesktopLayer
     {
-        public static readonly string[] Quotes = {
-            // Edgar Allan Poe, "The System of Doctor Tarr and Professor Fether" (1845)
-            "Believe nothing you hear,\nand only one-half that you see.",
-            // Robert Frost, "Stopping by Woods on a Snowy Evening" (1923)
-            "The woods are lovely, dark and deep,\nBut I have promises to keep,\n" +
-            "And miles to go before I sleep,\nAnd miles to go before I sleep.",
-            // the salute to the kingdom in the film "Baahubali" (2015)
-            "Jai Maahishmati" };
+        public static readonly string[] Quotes = Load();
 
         const double FadeSeconds = 1.2;
 
@@ -44,9 +39,35 @@ namespace Aurora
             motion.Tick += delegate { Change(); };
         }
 
+        // Reads quotes.txt: an empty line between quotes, and lines starting with # left out.
+        // No file, no quotes.
+        static string[] Load()
+        {
+            try
+            {
+                string file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory ?? "", "quotes.txt");
+                if (!File.Exists(file)) return new string[0];
+                var found = new System.Collections.Generic.List<string>();
+                string quote = "";
+                foreach (string raw in File.ReadAllLines(file))
+                {
+                    string line = raw.Trim();
+                    if (line.StartsWith("#")) continue;
+                    if (line.Length > 0) { quote += (quote.Length > 0 ? "\n" : "") + line; continue; }
+                    if (quote.Length > 0) found.Add(quote);
+                    quote = "";
+                }
+                if (quote.Length > 0) found.Add(quote);
+                return found.ToArray();
+            }
+            catch (IOException) { return new string[0]; }
+            catch (UnauthorizedAccessException) { return new string[0]; }
+        }
+
         // Draws the current quote, unseen until its opacity is set.
         public void Draw()
         {
+            if (Quotes.Length == 0) return;
             using (Bitmap picture = new Bitmap(Width, Height, PixelFormat.Format32bppArgb))
             {
                 using (Graphics g = Graphics.FromImage(picture))
@@ -68,6 +89,7 @@ namespace Aurora
 
         public void Next()
         {
+            if (Quotes.Length < 2) return;
             leaving = true;
             last = DateTime.UtcNow;
             motion.Start();
