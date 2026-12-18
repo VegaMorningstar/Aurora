@@ -148,8 +148,7 @@ namespace Aurora
             {
                 if (paused || (!Demo && Covered())) return;
                 foreach (Twinkle twinkle in twinkles) twinkle.Shimmer(clock.Elapsed.TotalSeconds, starLevel);
-                if (quoteRequest.WaitOne(0)) quote.Next(clock.Elapsed.TotalSeconds);
-                else quote.Watch(clock.Elapsed.TotalSeconds);
+                if (quoteRequest.WaitOne(0)) quote.Next();
             };
             twinkleTimer.Start();
         }

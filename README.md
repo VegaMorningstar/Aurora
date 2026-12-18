@@ -13,7 +13,7 @@ Waves of blue, purple, teal and orange move behind your windows in time with wha
 - Reacts to any sound the computer plays, not only songs from Aurora.
 - Sits just above the wallpaper, so it never covers a window.
 - Draws the Lyra, Cygnus and Aquila constellations, with a soft twinkle on Vega, Deneb and Altair.
-- Shows a few words by Poe and by Frost in the bottom right corner, which take turns every minute.
+- Shows a few words in the bottom right corner, by Poe, by Frost and from Baahubali, changed with a button on the player.
 - Rests when there is no sound, or when a full-screen or maximised window hides the desktop.
 
 **The player**

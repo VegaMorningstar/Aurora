@@ -6,8 +6,8 @@ using System.Windows.Forms;
 
 namespace Aurora
 {
-    // The words in the bottom right corner. They take turns: one fades out, the next fades in.
-    // Each is drawn once, when its turn comes; a fade only changes the window's opacity.
+    // The words in the bottom right corner. The player's next button changes them: one fades out,
+    // the next fades in. Each is drawn once, when its turn comes; a fade only changes the window's opacity.
     sealed class QuoteLayer : DesktopLayer
     {
         public static readonly string[] Quotes = {
@@ -15,9 +15,11 @@ namespace Aurora
             "Believe nothing you hear,\nand only one-half that you see.",
             // Robert Frost, "Stopping by Woods on a Snowy Evening" (1923)
             "The woods are lovely, dark and deep,\nBut I have promises to keep,\n" +
-            "And miles to go before I sleep,\nAnd miles to go before I sleep." };
+            "And miles to go before I sleep,\nAnd miles to go before I sleep.",
+            // the salute to the kingdom in the film "Baahubali" (2015)
+            "Jai Maahishmati" };
 
-        const double StaySeconds = 60, FadeSeconds = 1.2;
+        const double FadeSeconds = 1.2;
 
         // on a 1920x1080 screen; the bottom stays clear of the taskbar
         const float LetterSize = 18, WordsRight = 1890, WordsBottom = 996;
@@ -29,7 +31,6 @@ namespace Aurora
         bool leaving;               // fading out, to make way for the next
         double shown = 1;           // how far faded in, 0..1
         double sky;                 // how far the sky itself is faded in, 0..1
-        double changed;             // when the quote last changed
         DateTime last;
 
         public QuoteLayer(Rectangle bounds)
@@ -65,16 +66,8 @@ namespace Aurora
             Fade();
         }
 
-        // Changes the quote once it has had its time.
-        public void Watch(double now)
+        public void Next()
         {
-            if (now - changed < StaySeconds) return;
-            Next(now);
-        }
-
-        public void Next(double now)
-        {
-            changed = now;
             leaving = true;
             last = DateTime.UtcNow;
             motion.Start();
