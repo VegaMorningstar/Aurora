@@ -267,13 +267,12 @@ namespace Aurora
 
         static float Angle(PointF p) { return (float)(Math.Atan2(p.Y, p.X) * 180 / Math.PI); }
 
-        // Which control is under a point, or null. The ring's parts are told apart by angle.
+        // Which control is under a point, or null. The moon is only a picture, so it is left out.
+        // The ring's parts are told apart by angle.
         string Hit(PointF p)
         {
             PointF sun = switching ? eclipse.SunAt() : SunAt;
-            PointF moon = switching ? eclipse.MoonAt() : Deck.OnCircle(Eclipse.MoonHome, Deck.Orbit);
             if (Distance(p, sun) <= Deck.SkyRadius) return switching || waiting ? "theme" : "sun";
-            if (Distance(p, moon) <= Deck.SkyRadius) return "theme";
             if (Distance(p, Deck.OnCircle(Deck.LampAngle, Deck.Orbit)) <= Deck.OrbRadius) return "visualizer";
             if (Distance(p, Deck.OnCircle(Deck.ClefAngle, Deck.Orbit)) <= Deck.OrbRadius) return "playlists";
             if (Distance(p, Deck.MinimiseAt) <= Deck.EarRadius) return "minimise";

@@ -20,8 +20,8 @@ Waves of blue, purple, teal and orange move behind your windows in time with wha
 
 - Play, previous, next, loop, song position and volume, all on one round control with no frame.
 - An orange slider sets how strongly the aurora responds to the music.
-- Sun and moon buttons switch between light and dark with a small eclipse.
-- The moon button shows tonight's phase of the moon, worked out from the date.
+- The sun button switches between light and dark with a small eclipse.
+- The moon shows tonight's phase of the moon, worked out from the date.
 - One button starts and stops the sky.
 - A speaker button mutes the whole computer, and a thin pink band sets its volume.
 - The sun slides down its orbit to dim a laptop's screen, and back up to brighten it.
