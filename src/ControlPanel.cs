@@ -312,7 +312,8 @@ namespace Aurora
 
         void SetResponse(PointF p)
         {
-            Response.Value = Along(Deck.ResponseStart - Angle(p));      // anticlockwise, from the next button up
+            // anticlockwise, from the next button up; full a little before the end of the track
+            Response.Value = Math.Min(1, Along(Deck.ResponseStart - Angle(p)) * Deck.HalfRing / -Deck.ResponseSweep);
             Redraw();
         }
 

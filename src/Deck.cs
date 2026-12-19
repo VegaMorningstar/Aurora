@@ -23,8 +23,9 @@ namespace Aurora
         public const float RingStart = 174;           // the song runs from previous up to loop
         public const float VolumeStart = 114, VolumeSweep = -48;    // left to right along the bottom
         public const float Gap = 18, HalfRing = 270 - Gap - RingStart;     // degrees either side of the top
-        // the orange slider mirrors it, filling from next up to loop (anticlockwise)
-        public const float ResponseStart = 270 + Gap + HalfRing, ResponseSweep = -HalfRing;
+        // the orange slider mirrors it, filling from next up to loop (anticlockwise).
+        // It stops 4 degrees sooner, so that its dot never covers the loop button
+        public const float ResponseStart = 270 + Gap + HalfRing, ResponseSweep = 4 - HalfRing;
 
         // loop, previous and next sit on the ring, a third of a turn apart
         public static readonly PointF LoopAt = new PointF(0, -RingRadius);
