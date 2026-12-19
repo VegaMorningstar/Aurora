@@ -149,6 +149,7 @@ namespace Aurora
                 if (paused || (!Demo && Covered())) return;
                 foreach (Twinkle twinkle in twinkles) twinkle.Shimmer(clock.Elapsed.TotalSeconds, starLevel);
                 if (quoteRequest.WaitOne(0)) quote.Next();
+                if (starLevel >= 1) quote.Begin();      // in a clear sky, with the desktop in view
             };
             twinkleTimer.Start();
         }

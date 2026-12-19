@@ -34,9 +34,9 @@ namespace Aurora
         static extern bool FadeLayeredWindow(IntPtr hwnd, IntPtr screenDc, IntPtr position, IntPtr size,
             IntPtr sourceDc, IntPtr sourcePosition, int key, ref Native.BLENDFUNCTION blend, int flags);
 
-        // Gives the layer its picture, for layers that are drawn once. It starts invisible
-        // and SetOpacity brings it in.
-        protected void Upload(Bitmap picture)
+        // Gives the layer its picture. Unless told otherwise it starts invisible, and SetOpacity
+        // brings it in.
+        protected void Upload(Bitmap picture, byte alpha = 0)
         {
             IntPtr screenDc = Native.GetDC(IntPtr.Zero);
             IntPtr memoryDc = Native.CreateCompatibleDC(screenDc);
@@ -45,7 +45,7 @@ namespace Aurora
             Native.POINT position = new Native.POINT { X = Left, Y = Top };
             Native.POINT origin = new Native.POINT();
             Native.SIZE size = new Native.SIZE { W = Width, H = Height };
-            Native.BLENDFUNCTION blend = Native.Blend(0);
+            Native.BLENDFUNCTION blend = Native.Blend(alpha);
             Native.UpdateLayeredWindow(Handle, screenDc, ref position, ref size, memoryDc, ref origin, 0, ref blend, Native.ULW_ALPHA);
             Native.SelectObject(memoryDc, old);
             Native.DeleteObject(handle);
