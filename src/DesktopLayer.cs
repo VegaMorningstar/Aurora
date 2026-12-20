@@ -104,5 +104,19 @@ namespace Aurora
                     Native.SWP_NOSIZE | Native.SWP_NOMOVE | Native.SWP_NOACTIVATE);
             arranging = false;
         }
+
+        // Puts the layers just above a window that may belong to another process, the last on top.
+        public static void Raise(IntPtr over, params DesktopLayer[] layers)
+        {
+            arranging = true;
+            foreach (DesktopLayer layer in layers)
+            {
+                IntPtr above = Native.GetWindow(over, Native.GW_HWNDPREV);
+                if (above != layer.Handle)
+                    Native.SetWindowPos(layer.Handle, above, 0, 0, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOMOVE | Native.SWP_NOACTIVATE);
+                over = layer.Handle;
+            }
+            arranging = false;
+        }
     }
 }

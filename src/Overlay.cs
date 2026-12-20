@@ -45,6 +45,7 @@ namespace Aurora
         QuoteLayer quote;
         Twinkle[] twinkles;
         StarButton vega, deneb;
+        RulerLayer upright, level;  // called up by Deneb
         bool dashboard;             // the moon and globe are up
         readonly System.Windows.Forms.Timer twinkleTimer = new System.Windows.Forms.Timer();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
@@ -94,7 +95,7 @@ namespace Aurora
                 stars.Visible = !paused;
                 quote.Visible = !paused;
                 foreach (Twinkle twinkle in twinkles) twinkle.Visible = !paused;
-                vega.Visible = deneb.Visible = !paused;
+                vega.Visible = deneb.Visible = upright.Visible = level.Visible = !paused;
                 if (!paused) Arrange();
                 idleDrawn = false;
             };
@@ -124,21 +125,43 @@ namespace Aurora
             GC.Collect();           // drop the large temporary buffers used to draw the stars
             StartTwinkling();
             vega = new StarButton(Constellations.Twinklers()[0], screen, Program.ShowTriangle);
-            deneb = new StarButton(Constellations.Twinklers()[1], screen, Program.ToggleRulers);
+            deneb = new StarButton(Constellations.Twinklers()[1], screen, ToggleRulers);
             foreach (StarButton star in new StarButton[] { vega, deneb })
             {
                 star.Show();
                 star.Adopt();
                 star.Draw(false);
             }
+            Rectangle clear = Screen.PrimaryScreen.WorkingArea;
+            float perMillimetre = Ruler.PerMillimetre(Screen.PrimaryScreen.DeviceName, screen.Size);
+            upright = new RulerLayer(clear, perMillimetre, screen.Height / 1080f, null);
+            level = new RulerLayer(clear, perMillimetre, screen.Height / 1080f, upright);
+            foreach (RulerLayer ruler in new RulerLayer[] { upright, level })
+            {
+                ruler.Show();
+                ruler.Adopt();
+            }
+            DesktopLayer.Arrange(upright, level);
             Arrange();
             lastTick = riseFrom = clock.Elapsed.TotalSeconds;
             Draw();
             timer.Start();
         }
 
+        // Shows both rulers, or puts them away. The moon and the globe are no part of it, but when they
+        // are up the rulers go over them, so as not to be darkened with the desktop.
+        void ToggleRulers()
+        {
+            if (fadeFrom >= 0) return;
+            upright.On = level.On = !upright.On;
+            quote.Aside = dashboard || upright.On;      // the readings stand in the same corner
+            IntPtr globe = upright.On && Program.DashboardUp ? Native.FindWindow(null, GlobeLayer.Title) : IntPtr.Zero;
+            if (globe != IntPtr.Zero) DesktopLayer.Raise(globe, upright, level);
+        }
+
         // Bottom of the screen stack, lowest first: aurora, stars, quote, twinkles, and the place to
-        // press on Vega and Deneb. The dashboard, when it is up, goes over them all.
+        // press on Vega and Deneb. The dashboard, when it is up, goes over them all,
+        // and the rulers over that: they are left where they are.
         void Arrange()
         {
             DesktopLayer.Arrange(vega, deneb, twinkles[0], twinkles[1], twinkles[2], quote, stars, this);
@@ -162,12 +185,12 @@ namespace Aurora
                 {
                     dashboard = !dashboard;
                     if (dashboard) Arrange();       // it came in at the bottom, so get under it
-                    quote.Aside = dashboard;
+                    quote.Aside = dashboard || upright.On;
                 }
                 if (paused || (!Demo && Covered())) return;
                 foreach (Twinkle twinkle in twinkles) twinkle.Shimmer(clock.Elapsed.TotalSeconds, starLevel);
                 if (quoteRequest.WaitOne(0)) quote.Next();
-                if (starLevel >= 1 && !dashboard) quote.Begin();      // in a clear sky, with the desktop in view
+                if (starLevel >= 1 && !dashboard && !upright.On) quote.Begin();      // in a clear sky, with the desktop in view
             };
             twinkleTimer.Start();
         }
@@ -263,6 +286,7 @@ namespace Aurora
             riseFrom = -1;
             vega.Hide();
             deneb.Hide();
+            upright.On = level.On = false;
             twinkleTimer.Stop();
             timer.Interval = ActiveMs;
             timer.Start();

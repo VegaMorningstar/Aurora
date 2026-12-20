@@ -27,11 +27,10 @@ namespace Aurora
         readonly VeilLayer veil;
         readonly MoonLayer moon;
         readonly GlobeLayer globe;
-        readonly RulerLayer upright, level;         // called up by Deneb
         readonly System.Windows.Forms.Timer motion = new System.Windows.Forms.Timer(), still = new System.Windows.Forms.Timer();
         readonly Stopwatch clock = new Stopwatch();
-        readonly EventWaitHandle stop, vega, deneb, up;
-        readonly RegisteredWaitHandle waitStop, waitVega, waitDeneb;
+        readonly EventWaitHandle stop, vega, up;
+        readonly RegisteredWaitHandle waitStop, waitVega;
         DateTime moonDrawn;
         readonly bool atTriangle;
         readonly Rectangle screen;
@@ -39,7 +38,7 @@ namespace Aurora
         double dark, away = 1;              // how far the edges are darkened, and how far off the two still are
         double darkFrom, awayFrom;          // the same when asked to leave
 
-        public Dashboard(EventWaitHandle stop, bool atTriangle, bool withRulers)
+        public Dashboard(EventWaitHandle stop, bool atTriangle)
         {
             this.stop = stop;
             this.atTriangle = atTriangle;
@@ -61,29 +60,16 @@ namespace Aurora
             veil.Adopt();
             DrawVeil(0);
             GC.Collect();       // the artwork as it was in the files
-            Rectangle clear = Screen.PrimaryScreen.WorkingArea;
-            float perMillimetre = Ruler.PerMillimetre(Screen.PrimaryScreen.DeviceName, screen.Size);
-            upright = new RulerLayer(clear, perMillimetre, screen.Height / 1080f, null);
-            level = new RulerLayer(clear, perMillimetre, screen.Height / 1080f, upright);
-            foreach (RulerLayer ruler in new RulerLayer[] { upright, level })
-            {
-                ruler.Show();
-                ruler.Adopt();
-            }
-
             globe.Prepare(atTriangle);
             Slide();            // off to the sides before either can be seen
             globe.Opacity255 = moon.Opacity255 = 255;
-            DesktopLayer.Arrange(upright, level, globe, moon, veil);
+            DesktopLayer.Arrange(globe, moon, veil);
 
             // now the visualizer may put its own layers underneath
             up = new EventWaitHandle(false, EventResetMode.ManualReset, Program.DashboardUpName);
             vega = new EventWaitHandle(false, EventResetMode.AutoReset, Program.VegaName);
-            deneb = new EventWaitHandle(false, EventResetMode.AutoReset, Program.DenebName);
             waitStop = ThreadPool.RegisterWaitForSingleObject(stop, delegate { Ask(Leave); }, null, -1, true);
             waitVega = ThreadPool.RegisterWaitForSingleObject(vega, delegate { Ask(globe.Vega); }, null, -1, false);
-            waitDeneb = ThreadPool.RegisterWaitForSingleObject(deneb, delegate { Ask(Rulers); }, null, -1, false);
-            if (withRulers) Rulers();
 
             motion.Interval = 15;
             motion.Tick += delegate { Step(); };
@@ -157,17 +143,10 @@ namespace Aurora
             return new Size((int)Math.Round(away * x), (int)Math.Round(away * y));
         }
 
-        // Shows both rulers, or puts them away.
-        void Rulers()
-        {
-            if (!leaving) upright.On = level.On = !upright.On;
-        }
-
         void Leave()
         {
             if (leaving) return;
             leaving = true;
-            upright.On = level.On = false;
             up.Dispose();               // the quote may come back while this fades
             still.Stop();
             darkFrom = dark;
@@ -182,14 +161,10 @@ namespace Aurora
             {
                 waitStop.Unregister(null);
                 waitVega.Unregister(null);
-                waitDeneb.Unregister(null);
                 motion.Dispose();
                 still.Dispose();
                 vega.Dispose();
-                deneb.Dispose();
                 up.Dispose();
-                upright.Dispose();
-                level.Dispose();
                 globe.Dispose();
                 moon.Dispose();
                 veil.Dispose();

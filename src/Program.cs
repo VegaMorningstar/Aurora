@@ -11,7 +11,7 @@ namespace Aurora
     //   (nothing)    the player; --control does the same
     //   --sky        the visualizer, which is how the player starts it
     //   --dashboard  the moon and the globe, which is how the moon button starts them; add "vega"
-    //                to begin at the Summer Triangle, or "deneb" to begin with the rulers
+    //                to begin at the Summer Triangle
     //   --demo       the visualizer with made-up sound, or "--demo quiet" for silence
     //   --preview    one picture of the sky: --preview out.png [loud|quiet] [wallpaper.jpg]
     static class Program
@@ -66,7 +66,7 @@ namespace Aurora
             Native.SetProcessDPIAware();
             Application.EnableVisualStyles();
             if (mode == "--sky" || mode == "--demo") RunVisualizer();
-            else if (mode == "--dashboard") RunDashboard(args.Length > 1 ? args[1] : "");
+            else if (mode == "--dashboard") RunDashboard(args.Length > 1 && args[1] == "vega");
             else RunPlayer();
         }
 
@@ -101,7 +101,7 @@ namespace Aurora
         }
 
         // One dashboard at a time, in the same way.
-        static void RunDashboard(string begin)
+        static void RunDashboard(bool atTriangle)
         {
             Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal;
             bool first;
@@ -110,13 +110,13 @@ namespace Aurora
                 if (!first && !TakeOver(mutex, DashboardStopName))
                 {
                     // one is up after all, perhaps only just: do with it what the press was meant for
-                    Signal(begin == "vega" ? VegaName : begin == "deneb" ? DenebName : DashboardStopName);
+                    Signal(atTriangle ? VegaName : DashboardStopName);
                     return;
                 }
                 using (EventWaitHandle stop = new EventWaitHandle(false, EventResetMode.ManualReset, DashboardStopName))
                 {
                     stop.Reset();
-                    using (Dashboard dashboard = new Dashboard(stop, begin == "vega", begin == "deneb")) Application.Run(dashboard);
+                    using (Dashboard dashboard = new Dashboard(stop, atTriangle)) Application.Run(dashboard);
                 }
             }
         }
@@ -174,13 +174,6 @@ namespace Aurora
             else Process.Start(Application.ExecutablePath, "--dashboard vega");
         }
 
-        // Deneb was pressed.
-        public static void ToggleRulers()
-        {
-            if (DashboardRunning) Signal(DenebName);
-            else Process.Start(Application.ExecutablePath, "--dashboard deneb");
-        }
-
         static bool TakeOver(Mutex mutex, string stopName)
         {
             if (!Stopping(stopName)) return false;          // one is already running
@@ -199,6 +192,5 @@ namespace Aurora
         public const string DashboardStopName = "AuroraVisualizer.Dashboard.Stop";
         public const string DashboardUpName = "AuroraVisualizer.Dashboard.Up";
         public const string VegaName = "AuroraVisualizer.Dashboard.Vega";
-        public const string DenebName = "AuroraVisualizer.Dashboard.Deneb";
     }
 }

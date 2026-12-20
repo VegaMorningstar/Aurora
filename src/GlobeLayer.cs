@@ -12,6 +12,7 @@ namespace Aurora
     sealed class GlobeLayer : PlacedLayer
     {
         public const float Across = GlobePicture.Reach * 2;
+        public const string Title = "Aurora globe";     // never seen: the visualizer finds the window by it
         const float Least = 260, Most = 1060;
         const double OpenSeconds = 4.5, GlideSeconds = 1.7;
         const double Friction = 2.6;        // how soon a globe let go in mid-turn comes to rest
@@ -43,6 +44,7 @@ namespace Aurora
             this.picture = picture;
             this.moon = moon;
             surface = new Surface(picture.Side);
+            Text = Title;
             Bounds = new Rectangle(Place, new Size(Side, Side));
             motion.Interval = 30;           // about 32 pictures a second
             motion.Tick += delegate { Step(); };
