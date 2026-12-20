@@ -4,7 +4,7 @@ A quiet northern-lights visualizer and music player for the Windows desktop.
 
 Waves of blue, purple, teal and orange move behind your windows in time with whatever the computer is playing, with the Summer Triangle overhead. A small see-through player sits in the corner, and a treble clef button opens your playlists.
 
-![Aurora on a Windows desktop, with the player and the playlist window](docs/desktop-playlists.jpg)
+![Aurora on a Windows desktop, with the moon in its dial on the left, the celestial globe on the right and the player below](docs/moon-and-globe.jpg)
 
 ## What it does
 
@@ -16,12 +16,23 @@ Waves of blue, purple, teal and orange move behind your windows in time with wha
 - Types a quote of your own in the bottom right corner as it starts, and changes it with a button on the player.
 - Rests when there is no sound, or when a full-screen or maximised window hides the desktop.
 
+**The moon and the globe**
+
+- The moon button brings them in from the top corners of the desktop, with the edges darkened in an oval, and sends them out again.
+- The moon is tonight's, lit from the true side. Round it is the bezel of a diver's watch, marked with the days since the new moon: black for those that have gone, white for those to come. The Roman numeral is the date of the next full moon.
+- The celestial globe carries the constellations as painted figures, with the stars, sun, moon and planets in their true places.
+- It can show the sky over Abu Dhabi as it is now: overhead in the middle, and the horizon at the brass ring.
+- Pressing Vega, the bright star at the top, turns the globe to the Summer Triangle.
+- Everything is worked out from the date. Nothing is looked up online.
+
+![The moon's dial at eight points of its month, from new moon to the last thin crescent](docs/moon-phases.png)
+
 **The player**
 
 - Play, previous, next, loop, song position and volume, all on one round control with no frame.
 - An orange slider sets how strongly the aurora responds to the music.
 - The sun button switches between light and dark with a small eclipse.
-- The moon shows tonight's phase of the moon, worked out from the date.
+- The moon button shows tonight's phase, and opens the moon and the globe.
 - One button starts and stops the sky.
 - A speaker button mutes the whole computer, and a thin pink band sets its volume.
 - The sun slides down its orbit to dim a laptop's screen, and back up to brighten it.
@@ -31,6 +42,8 @@ Waves of blue, purple, teal and orange move behind your windows in time with wha
 - Every folder of songs becomes a playlist, named with emojis taken from the folder's name.
 - Cover art, titles and artists are read from the MP3 files.
 - Search, shuffle, and a light and dark look that follows Windows.
+
+![The player and its playlist window on the desktop](docs/desktop-playlists.jpg)
 
 ![The playlist window: dark, with the playlist rail opened, and light](docs/playlists.png)
 
@@ -93,16 +106,25 @@ These words in a folder's name become its emojis:
 | Resize the player | Scroll over it |
 | Previous and next | The side buttons, or the arrow keys |
 | Loop the song | The top button, or press L |
-| Minimise or close | The dash and the red cross, the two ears on the start/stop button, or right-click the player |
+| Minimise the player | The dash, the left ear on the start/stop button, or right-click the player |
+| Close everything: the player, the sky, the moon and the globe | The red cross, the right ear on the start/stop button, or right-click the player |
 | Mute or unmute the computer | The speaker, the left ear on the treble clef button |
 | Change the quote on the desktop | The violet arrow, the right ear on the treble clef button |
 | Change the computer's volume | The pink band round the treble clef button |
 | Change the screen's brightness | Drag the sun down or up its orbit, on a laptop's own screen |
 | Open the playlists | The treble clef button |
+| Show or hide the moon and the globe | The moon button |
+| See the moon at another time of its month | Drag the arrow round its dial; click the marker at the top, with the white dot, to return to now |
+| Turn the globe | Drag it; double-click to put it back |
+| Show the sky overhead now | Double-click the globe while it is at rest; again to go back |
+| Move the globe | Drag its brass ring; double-click the ring to put it back |
+| Show the Summer Triangle | Click Vega, the bright star at the top; click again to return |
 
 ## Making it fit your wallpaper
 
 The aurora is shaped around one particular mountain wallpaper on a 1920 × 1080 screen. The wallpaper is not included. For a different picture, change the mountain ridge in `src/Renderer.cs` and the star positions in `src/Constellations.cs`. Other screen sizes scale from the same layout.
+
+The sky overhead is the one over Abu Dhabi. For another place, change `Latitude` and `Longitude` in `src/Heavens.cs`; `Rest` there is the part of the sky the globe opens at.
 
 To check the look against a picture without starting anything:
 
@@ -116,4 +138,4 @@ To check the look against a picture without starting anything:
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE) for Aurora's own code. The globe's artwork, star data, typefaces and calculations come from others, under their own licences: see [CREDITS.md](CREDITS.md).
