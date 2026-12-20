@@ -19,9 +19,9 @@ namespace Aurora
         const int FadeMs = 30;
         const int LetterMs = 60, CommaMs = 260, StopMs = 420;      // the typing, with a rest after each phrase
 
-        // on a 1920x1080 screen; the bottom stays clear of the taskbar
-        const float LetterSize = 18, WordsRight = 1890, WordsBottom = 996;
-        static readonly Rectangle Area = new Rectangle(1440, 846, 460, 160);
+        // on a 1920x1080 screen; the bottom stays clear of the ruler above the taskbar
+        const float LetterSize = 18, WordsRight = 1890, WordsBottom = 966;
+        static readonly Rectangle Area = new Rectangle(1440, 816, 460, 160);
 
         readonly Rectangle screen;
         readonly Timer motion = new Timer();        // runs only while typing or during a change
@@ -35,9 +35,6 @@ namespace Aurora
         bool leaving;               // fading out, to make way for the next
         double shown = 1;           // how far faded in, 0..1
         double sky;                 // how far the sky itself is faded in, 0..1
-        readonly Timer making = new Timer();        // runs only while making way for the dashboard, or coming back
-        bool aside;
-        double room = 1;            // how far it has made way: 1 in full view, 0 gone
         DateTime last;
 
         public QuoteLayer(Rectangle bounds)
@@ -48,13 +45,6 @@ namespace Aurora
             Bounds = new Rectangle(bounds.X + (int)(Area.X * x), bounds.Y + (int)(Area.Y * y),
                 (int)(Area.Width * x), (int)(Area.Height * y));
             motion.Tick += delegate { if (typing) Type(); else Change(); };
-            making.Interval = FadeMs;
-            making.Tick += delegate
-            {
-                room = Math.Max(0, Math.Min(1, room + (aside ? -1 : 1) * FadeMs / 800.0));
-                if (room == (aside ? 0 : 1)) making.Stop();
-                Fade();
-            };
         }
 
         // Reads quotes.txt: an empty line between quotes, and lines starting with # left out.
@@ -108,16 +98,6 @@ namespace Aurora
         {
             sky = level;
             Fade();
-        }
-
-        // Out of the way while the dashboard is up.
-        public bool Aside
-        {
-            set
-            {
-                aside = value;
-                making.Start();
-            }
         }
 
         // Starts typing the first quote. Only the first call does anything.
@@ -239,7 +219,7 @@ namespace Aurora
             Fade();
         }
 
-        byte Opaque { get { return (byte)(255 * sky * room * shown * shown * (3 - 2 * shown)); } }
+        byte Opaque { get { return (byte)(255 * sky * shown * shown * (3 - 2 * shown)); } }
 
         void Fade() { SetOpacity(Opaque); }
 
@@ -288,7 +268,6 @@ namespace Aurora
             if (disposing)
             {
                 motion.Dispose();
-                making.Dispose();
                 PutAway();
             }
             base.Dispose(disposing);

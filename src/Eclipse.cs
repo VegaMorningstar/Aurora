@@ -121,9 +121,27 @@ namespace Aurora
             Sun(g, 0, 0, 1, 6);
         }
 
-        public static void MoonButton(Graphics g)
+        // glow: the light round it when it has just been pressed, 0..1.
+        public static void MoonButton(Graphics g, float glow)
         {
             g.ScaleTransform(Grow, Grow);
+            float t = Smooth(glow);
+            if (t > .004f)
+            {
+                const float r = Deck.OrbRadius + 11;
+                using (GraphicsPath circle = new GraphicsPath())
+                {
+                    circle.AddEllipse(-r, -r, r * 2, r * 2);
+                    using (PathGradientBrush light = new PathGradientBrush(circle))
+                    {
+                        ColorBlend blend = new ColorBlend();        // from the rim inwards, brightest at the button's edge
+                        blend.Colors = new Color[] { Fade(Theme.MoonColour, 0), Fade(Theme.MoonColour, .28f * t), Fade(Theme.MoonColour, .85f * t), Fade(Theme.MoonColour, .85f * t) };
+                        blend.Positions = new float[] { 0, .17f, 1 - Deck.OrbRadius / r, 1 };
+                        light.InterpolationColors = blend;
+                        g.FillPath(light, circle);
+                    }
+                }
+            }
             Deck.Knob(g, PointF.Empty, Deck.OrbRadius);
             Moon(g, 0, 0, 0);
         }

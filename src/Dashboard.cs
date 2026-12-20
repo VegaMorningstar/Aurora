@@ -15,7 +15,7 @@ namespace Aurora
     {
         // on a 1920x1080 screen: the middle of each at first, and its full width with the ring
         static readonly PointF MoonAt = new PointF(231, 548), GlobeAt = new PointF(1585, 339);
-        const float MoonWidth = 270, GlobeWidth = 628;
+        const float MoonWidth = 270, GlobeWidth = 565;
 
         // The moon comes in from the top left corner and the globe from the top right, and they leave
         // the same way, unhurried, as the sky itself moves.

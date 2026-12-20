@@ -30,6 +30,8 @@ namespace Aurora
         GraphicsPath name;              // the song name as outlines, kept until it changes
         string named;                   // the words those outlines spell
         bool visualizerOn, muted, quitting;
+        const float GlowSeconds = 1.5f;
+        float moonGlow;                 // round the moon once it is pressed, 1 fading to 0
         bool switching, waiting;        // the eclipse is under way; it waits for the sun to come back up
         float level;                    // the computer's volume, as last drawn
         float shine;                    // the screen's brightness, or -1 where it cannot be set
@@ -64,7 +66,7 @@ namespace Aurora
             timer.Interval = 250;
             timer.Tick += delegate { Poll(); };
             motion.Interval = 15;
-            motion.Tick += delegate { Animate(); };   // runs only while the sun or moon is moving
+            motion.Tick += delegate { Animate(); };   // runs only while the sun or moon is moving, or the moon glows
 
             visualizerOn = Program.SkyRunning;
             muted = SystemSound.Muted;
@@ -158,7 +160,7 @@ namespace Aurora
             else
             {
                 Button(g, SunAt, delegate { Eclipse.SunButton(g); });
-                Button(g, Eclipse.MoonHome, delegate { Eclipse.MoonButton(g); });
+                Button(g, Eclipse.MoonHome, delegate { Eclipse.MoonButton(g, moonGlow); });
             }
         }
 
@@ -180,6 +182,7 @@ namespace Aurora
             double now = watch.Elapsed.TotalSeconds;
             float seconds = (float)Math.Min(.05, now - last);
             last = now;
+            moonGlow = Math.Max(0, moonGlow - seconds / GlowSeconds);
             if (switching)
             {
                 eclipse.Step(seconds);
@@ -198,7 +201,7 @@ namespace Aurora
             else
             {
                 Glide(Rest, seconds, true);       // back down to where the brightness puts it
-                if (lowered == Rest) motion.Stop();
+                if (lowered == Rest && moonGlow == 0) motion.Stop();
             }
             Redraw();
         }
@@ -380,7 +383,12 @@ namespace Aurora
             }
             if (part == "theme") SwitchTheme();
             else if (part == "visualizer") ToggleVisualizer();
-            else if (part == "moon") Program.ToggleDashboard();
+            else if (part == "moon")
+            {
+                moonGlow = 1;           // an answer at once, as the moon itself takes a moment
+                StartMotion();
+                Program.ToggleDashboard();
+            }
             else if (part == "mute") ToggleMute();
             else if (part == "quote") Program.Signal(Program.QuoteName);
             else if (part == "playlists") ToggleLibrary();

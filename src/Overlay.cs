@@ -134,37 +134,42 @@ namespace Aurora
             }
             Rectangle clear = Screen.PrimaryScreen.WorkingArea;
             float perMillimetre = Ruler.PerMillimetre(Screen.PrimaryScreen.DeviceName, screen.Size);
-            upright = new RulerLayer(clear, perMillimetre, screen.Height / 1080f, null);
-            level = new RulerLayer(clear, perMillimetre, screen.Height / 1080f, upright);
+            level = new RulerLayer(clear, perMillimetre, screen.Height / 1080f, null);
+            upright = new RulerLayer(clear, perMillimetre, screen.Height / 1080f, level);
             foreach (RulerLayer ruler in new RulerLayer[] { upright, level })
             {
                 ruler.Show();
                 ruler.Adopt();
             }
-            DesktopLayer.Arrange(upright, level);
+            DesktopLayer.Arrange(upright, level, quote);
             Arrange();
             lastTick = riseFrom = clock.Elapsed.TotalSeconds;
             Draw();
             timer.Start();
         }
 
-        // Shows both rulers, or puts them away. The moon and the globe are no part of it, but when they
-        // are up the rulers go over them, so as not to be darkened with the desktop.
+        // Shows both rulers, or puts them away. The moon and the globe are no part of it.
         void ToggleRulers()
         {
             if (fadeFrom >= 0) return;
             upright.On = level.On = !upright.On;
-            quote.Aside = dashboard || upright.On;      // the readings stand in the same corner
-            IntPtr globe = upright.On && Program.DashboardUp ? Native.FindWindow(null, GlobeLayer.Title) : IntPtr.Zero;
-            if (globe != IntPtr.Zero) DesktopLayer.Raise(globe, upright, level);
+            if (upright.On) OverDashboard();
         }
 
-        // Bottom of the screen stack, lowest first: aurora, stars, quote, twinkles, and the place to
+        // The words and the rulers go over the moon and the globe, when those are up, so as not to be
+        // darkened with the rest of the desktop.
+        void OverDashboard()
+        {
+            IntPtr globe = Program.DashboardUp ? Native.FindWindow(null, GlobeLayer.Title) : IntPtr.Zero;
+            if (globe != IntPtr.Zero) DesktopLayer.Raise(globe, quote, upright, level);
+        }
+
+        // Bottom of the screen stack, lowest first: aurora, stars, twinkles, and the place to
         // press on Vega and Deneb. The dashboard, when it is up, goes over them all,
-        // and the rulers over that: they are left where they are.
+        // and the quote and the rulers over that: they are left where they are.
         void Arrange()
         {
-            DesktopLayer.Arrange(vega, deneb, twinkles[0], twinkles[1], twinkles[2], quote, stars, this);
+            DesktopLayer.Arrange(vega, deneb, twinkles[0], twinkles[1], twinkles[2], stars, this);
         }
 
         void StartTwinkling()
@@ -184,13 +189,16 @@ namespace Aurora
                 if (Program.DashboardUp != dashboard)
                 {
                     dashboard = !dashboard;
-                    if (dashboard) Arrange();       // it came in at the bottom, so get under it
-                    quote.Aside = dashboard || upright.On;
+                    if (dashboard)
+                    {
+                        Arrange();          // it came in at the bottom, so get under it
+                        OverDashboard();
+                    }
                 }
                 if (paused || (!Demo && Covered())) return;
                 foreach (Twinkle twinkle in twinkles) twinkle.Shimmer(clock.Elapsed.TotalSeconds, starLevel);
                 if (quoteRequest.WaitOne(0)) quote.Next();
-                if (starLevel >= 1 && !dashboard && !upright.On) quote.Begin();      // in a clear sky, with the desktop in view
+                if (starLevel >= 1) quote.Begin();      // in a clear sky, with the desktop in view
             };
             twinkleTimer.Start();
         }

@@ -23,7 +23,7 @@ Waves of blue, purple, teal and orange move behind your windows in time with wha
 - The celestial globe carries the constellations as painted figures, with the stars, sun, moon and planets in their true places.
 - It can show the sky over Abu Dhabi as it is now: overhead in the middle, and the horizon at the brass ring.
 - Pressing Vega, the bright star at the top, turns the globe to the Summer Triangle.
-- Pressing Deneb, the bright star on the left, calls up two rulers, with or without the moon and the globe, up the left edge and along the bottom, in true centimetres: the screen itself says how large it is. Each has two markers to drag, and the distances between them are written at the bottom right.
+- Pressing Deneb, the bright star on the left, calls up two rulers, with or without the moon and the globe, up the left edge and along the bottom, in true centimetres: the screen itself says how large it is. Each has two markers to drag, and the distances between them are written at the top left.
 - The moon and the globe can be moved and resized, and are found where they were left.
 - Everything is worked out from the date. Nothing is looked up online.
 
@@ -122,7 +122,7 @@ These words in a folder's name become its emojis:
 | Turn the globe | Drag it; double-click to put it back |
 | Show the sky overhead now | Double-click the globe while it is at rest; again to go back |
 | Show or hide the rulers | Click Deneb, the bright star on the left |
-| Measure something on the screen | Drag the two markers of either ruler; the distance is written at the bottom right |
+| Measure something on the screen | Drag the two markers of either ruler; the distance is written at the top left |
 | Show the Summer Triangle | Click Vega, the bright star at the top; click again to return |
 
 ## Making it fit your wallpaper

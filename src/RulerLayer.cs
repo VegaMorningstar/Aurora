@@ -9,18 +9,18 @@ namespace Aurora
 {
     // One of the two rulers, up the left edge of the screen or along the bottom, in true millimetres.
     // Two markers can be dragged along it. The distances between them, of both rulers, are written at the
-    // right-hand end of the lower one. Everywhere else the mouse goes through.
+    // top of the upright one. Everywhere else the mouse goes through.
     sealed class RulerLayer : DesktopLayer
     {
-        const int Deep = 34, WithReadings = 100;    // of the window, out from the edge, on a 1080-line screen
+        const int Deep = 34, WithReadings = 160;    // of the window, out from the edge, on a 1080-line screen
         const float Back = 2, Tip = 25;     // a marker stands on the marks, its back to the edge
         const float Half = 9;               // half the width of one
-        const float Foot = 58, Row = 25;    // the lower reading, up from the bottom, and the upper one above it
+        const float Head = 30, Row = 26;    // the first reading, down from the top, and the next below it
         const float FadeSeconds = .6f;
         static readonly Color Bright = Color.FromArgb(255, 226, 150);
 
         readonly bool upright;
-        readonly RulerLayer other;          // the upright one, for the one along the bottom
+        readonly RulerLayer other;          // the one along the bottom, for the upright one
         event Action Measured;              // a marker has moved
         readonly float perMillimetre, size;
         readonly float[] marks;             // in millimetres from zero
@@ -34,17 +34,17 @@ namespace Aurora
         float grip;                         // how far from its middle it was taken, in pixels
 
         // within: the part of the screen clear of the taskbar.
-        // other: none for the ruler up the left edge; that one, for the ruler along the bottom, which writes
+        // other: none for the ruler along the bottom; that one, for the ruler up the left edge, which writes
         // the readings of both.
         public RulerLayer(Rectangle within, float perMillimetre, float size, RulerLayer other)
         {
-            upright = other == null;
+            upright = other != null;
             this.other = other;
-            if (!upright) other.Measured += delegate { if (surface != null) Draw(); };
+            if (upright) other.Measured += delegate { if (surface != null) Draw(); };
             marks = upright ? new float[] { 57.96f, 106.34f } : new float[] { 30.1f, 284.16f };
             this.perMillimetre = perMillimetre;
             this.size = size;
-            int deep = (int)Math.Ceiling((upright ? Deep : WithReadings) * size);
+            int deep = (int)Math.Ceiling((upright ? WithReadings : Deep) * size);
             MinimumSize = new Size(1, 1);
             Bounds = upright ? new Rectangle(within.X, within.Y, deep, within.Height) : new Rectangle(within.X, within.Bottom - deep, within.Width, deep);
             for (int i = 0; i < 2 && perMillimetre > 0; i++) marks[i] = Math.Min(marks[i], (Length - 1) / perMillimetre);       // on a smaller screen
@@ -109,10 +109,10 @@ namespace Aurora
             g.CompositingMode = CompositingMode.SourceOver;
 
             for (int i = 0; i < 2; i++) Marker(g, i);
-            if (!upright)
+            if (upright)
             {
-                Reading(g, other, Foot + Row);
-                Reading(g, this, Foot);
+                Reading(g, this, Head);
+                Reading(g, other, Head + Row);
             }
             surface.Show(this, Level);
         }
@@ -132,12 +132,11 @@ namespace Aurora
         }
 
         // The distance between a ruler's markers, after a small arrow that shows which way it was measured.
-        void Reading(Graphics g, RulerLayer of, float up)
+        void Reading(Graphics g, RulerLayer of, float down)
         {
             Color cream = Color.FromArgb(255, 248, 226);
             string words = string.Format(CultureInfo.InvariantCulture, "{0:0.00} cm", Math.Abs(of.marks[0] - of.marks[1]) / 10);
             GraphicsState plain = g.Save();
-            g.TranslateTransform(Width, Height);        // everything is placed from the right
             g.ScaleTransform(size, size);
             using (FontFamily letters = new FontFamily("Times New Roman"))
             using (GraphicsPath text = GlobePicture.Text(words, letters, FontStyle.Regular, 21))
@@ -150,11 +149,11 @@ namespace Aurora
                 dark.LineJoin = LineJoin.Round;
                 arrow.AddPolygon(new PointF[] { new PointF(-7.5f, 0), new PointF(-2.5f, -3.6f), new PointF(-2.5f, -.8f), new PointF(2.5f, -.8f), new PointF(2.5f, -3.6f),
                     new PointF(7.5f, 0), new PointF(2.5f, 3.6f), new PointF(2.5f, .8f), new PointF(-2.5f, .8f), new PointF(-2.5f, 3.6f) });
-                place.Translate(-128, -up);
+                place.Translate(46, down);
                 if (of.upright) place.Rotate(90);
                 arrow.Transform(place);
                 place.Reset();
-                place.Translate(-26 - text.GetBounds().Right, -up + 7);
+                place.Translate(148 - text.GetBounds().Right, down + 7);
                 text.Transform(place);
                 foreach (GraphicsPath path in new GraphicsPath[] { arrow, text })
                 {

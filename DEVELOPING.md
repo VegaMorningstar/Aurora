@@ -33,7 +33,7 @@ The player, the visualizer and the dashboard (the moon and the globe) are the sa
 | `AuroraVisualizer.Dashboard` mutex | `Program.cs` | Held while the dashboard runs |
 | `AuroraVisualizer.Dashboard.Stop` event | `Program.cs` | The player sets it to put the dashboard away |
 | `AuroraVisualizer.Dashboard.Vega` event | `Program.cs` | The visualizer sets it when Vega is pressed |
-| `AuroraVisualizer.Dashboard.Up` event | `Program.cs` | Exists while the dashboard is in place: the visualizer moves its layers underneath and hides the quote |
+| `AuroraVisualizer.Dashboard.Up` event | `Program.cs` | Exists while the dashboard is in place: the visualizer moves its layers underneath, all but the quote and the rulers |
 | `AuroraVisualizer.Response` memory | `Response.cs` | The orange slider's value |
 
 The visualizer is not connected to the songs. It listens to whatever the computer is playing.
