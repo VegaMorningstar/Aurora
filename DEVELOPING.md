@@ -17,7 +17,7 @@ The compiler is the one that comes with Windows and **only knows C# 5**. Newer s
 |---|---|
 | `AuroraVisualizer.exe` | Opens the player (`--control` does the same) |
 | `AuroraVisualizer.exe --sky` | Starts the visualizer by itself |
-| `AuroraVisualizer.exe --dashboard` | Shows the moon and the globe by themselves; add `vega` to begin at the Summer Triangle |
+| `AuroraVisualizer.exe --dashboard` | Shows the moon and the globe by themselves; add `vega` to begin at the Summer Triangle, or `deneb` to begin with the rulers |
 | `AuroraVisualizer.exe --demo` | The visualizer with made-up sound, for measuring CPU; add `quiet` for silence |
 | `AuroraVisualizer.exe --preview out.png loud photo.jpg` | Saves one picture of the sky over a photo, without opening anything |
 
@@ -33,6 +33,7 @@ The player, the visualizer and the dashboard (the moon and the globe) are the sa
 | `AuroraVisualizer.Dashboard` mutex | `Program.cs` | Held while the dashboard runs |
 | `AuroraVisualizer.Dashboard.Stop` event | `Program.cs` | The player sets it to put the dashboard away |
 | `AuroraVisualizer.Dashboard.Vega` event | `Program.cs` | The visualizer sets it when Vega is pressed |
+| `AuroraVisualizer.Dashboard.Deneb` event | `Program.cs` | The visualizer sets it when Deneb is pressed, for the rulers |
 | `AuroraVisualizer.Dashboard.Up` event | `Program.cs` | Exists while the dashboard is in place: the visualizer moves its layers underneath and hides the quote |
 | `AuroraVisualizer.Response` memory | `Response.cs` | The orange slider's value |
 
@@ -50,7 +51,7 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 | `Constellations.cs` | Draws the stars, once |
 | `QuoteLayer.cs` | The quotes in the corner, and how they take turns |
 | `Twinkle.cs` | The shimmer over Vega, Deneb and Altair |
-| `VegaButton.cs` | The place to press on Vega |
+| `StarButton.cs` | The places to press on Vega and Deneb |
 | `DesktopLayer.cs` | Base for all of these windows and the dashboard's: just above the wallpaper, and click-through unless they say otherwise |
 
 **The dashboard**
@@ -58,11 +59,14 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 | File in `src` | What is in it |
 |---|---|
 | `Dashboard.cs` | Opens and closes it; the dark oval with its compass lines |
+| `PlacedLayer.cs` | Base of the moon's window and the globe's: moving, resizing, and remembering both |
 | `MoonLayer.cs` | The moon's window: turning it through its month |
 | `GlobeLayer.cs` | The globe's window: turning it, moving it, and the views it goes back to |
 | `GlobePicture.cs` | Draws the globe |
 | `MoonPicture.cs` | Draws the moon and its dial |
 | `Heavens.cs` | Where everything in the sky is, and the place it is seen from |
+| `RulerLayer.cs` | The two rulers' windows: showing them, and dragging their markers |
+| `Ruler.cs` | The marks of a ruler, and how large the screen really is |
 | `Assets.cs` | Reads the files in `globe`, which the build puts inside the app |
 
 `lib/astronomy.cs` is Astronomy Engine, with newer syntax rewritten for C# 5 and nothing else changed. `globe` holds the artwork, the stars, the moon's map and the typefaces.
@@ -97,7 +101,7 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 
 - **Another wallpaper:** change `Ridge` in `Renderer.cs`, then `Deneb` and `Altair` in `Constellations.cs`. Both use a 1920 × 1080 screen and are scaled to the real one. Check the result with `--preview`.
 - **The quotes in the corner:** the words are in `quotes.txt` beside the app (ignored by git; `quotes.example.txt` shows the layout). Their size, place and typing speed are in `QuoteLayer.cs`.
-- **Where the moon and the globe stand, and their size:** `MoonAt`, `GlobeAt`, `MoonWidth` and `GlobeWidth` in `Dashboard.cs`.
+- **Where the moon and the globe stand at first, and their size:** `MoonAt`, `GlobeAt`, `MoonWidth` and `GlobeWidth` in `Dashboard.cs`.
 - **How dark the edges are:** `Clear`, `Full` and `Darkest` in `VeilLayer`, in `Dashboard.cs`.
 - **Aurora colours:** `Curtains` in `Renderer.cs`.
 - **How lively it is:** `Gain` in `Response.cs` for the slider's range, and `Smooth` in `Audio.cs` for how fast it rises and falls.
@@ -117,4 +121,4 @@ The visualizer is not connected to the songs. It listens to whatever the compute
 |---|---|
 | Songs folder, skipped songs, default song | `songs-folder.txt` beside the app (ignored by git) |
 | The quotes in the corner | `quotes.txt` beside the app (ignored by git) |
-| Last playlist, light or dark, where the globe was moved to | `%APPDATA%\Aurora` on each computer |
+| Last playlist, light or dark, where the moon and the globe stand and their size | `%APPDATA%\Aurora` on each computer |

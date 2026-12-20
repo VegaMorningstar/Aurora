@@ -21,7 +21,7 @@ namespace Aurora
         const float TurnedAway = .9f;      // the ring's strength while it does not show the true horizon
 
         public readonly int Side;
-        public float Scale { get { return scale; } }
+        public static int SideFor(float scale) { return (int)Math.Ceiling((Reach + 4) * scale) * 2; }
         readonly float scale, middle, radius;
         readonly int count;                 // pixels in the whole picture
 
@@ -56,7 +56,7 @@ namespace Aurora
         {
             this.scale = scale;
             radius = Ball * scale;
-            Side = (int)Math.Ceiling((Reach + 4) * scale) * 2;
+            Side = SideFor(scale);
             middle = Side / 2f;
             count = Side * Side;
             depth = new float[count];
@@ -314,13 +314,19 @@ namespace Aurora
             }
         }
 
+        // Two pictures may be in the making at once, and a typeface can only be used by one at a time.
+        static readonly object typeface = new object();
+
         // Words as outlines, starting at 0 and standing on 0.
         public static GraphicsPath Text(string text, FontFamily family, FontStyle style, float size)
         {
             GraphicsPath path = new GraphicsPath();
-            float rise = size * family.GetCellAscent(style) / family.GetEmHeight(style);
-            using (StringFormat format = new StringFormat(StringFormat.GenericTypographic))
-                path.AddString(text, family, (int)style, size, new PointF(0, -rise), format);
+            lock (typeface)
+            {
+                float rise = size * family.GetCellAscent(style) / family.GetEmHeight(style);
+                using (StringFormat format = new StringFormat(StringFormat.GenericTypographic))
+                    path.AddString(text, family, (int)style, size, new PointF(0, -rise), format);
+            }
             return path;
         }
 
@@ -620,6 +626,7 @@ namespace Aurora
         public static float[] Widths(string text, float size, FontFamily family, FontStyle style, float space = .08f)
         {
             float[] wide = new float[text.Length];
+            lock (typeface)
             using (Bitmap any = new Bitmap(1, 1))
             using (Graphics g = Graphics.FromImage(any))
             using (Font font = new Font(family, 200, style, GraphicsUnit.Pixel))

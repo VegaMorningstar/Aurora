@@ -28,6 +28,7 @@ namespace Aurora
 
         static FontFamily Family(ref PrivateFontCollection fonts, string name)
         {
+            lock (typeof(Assets))
             if (fonts == null)
             {
                 byte[] file;

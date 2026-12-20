@@ -6,14 +6,16 @@ using System.Windows.Forms;
 
 namespace Aurora
 {
-    // Makes Vega, the bright star at the top, something to press: it turns the globe to the Summer
-    // Triangle, and back. Nothing shows until the mouse is over it.
-    sealed class VegaButton : DesktopLayer
+    // Makes one of the bright stars something to press. Nothing shows until the mouse is over it.
+    sealed class StarButton : DesktopLayer
     {
         const int Side = 64;        // on a 1080-line screen
 
-        public VegaButton(PointF star, Rectangle screen)
+        readonly Action pressed;
+
+        public StarButton(PointF star, Rectangle screen, Action pressed)
         {
+            this.pressed = pressed;
             int side = Side * screen.Height / 1080;
             MinimumSize = new Size(1, 1);
             Cursor = Cursors.Hand;
@@ -65,7 +67,7 @@ namespace Aurora
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if (e.Button == MouseButtons.Left) Program.ShowTriangle();
+            if (e.Button == MouseButtons.Left) pressed();
         }
     }
 }

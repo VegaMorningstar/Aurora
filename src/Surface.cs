@@ -11,20 +11,24 @@ namespace Aurora
     sealed class Surface : IDisposable
     {
         public readonly Graphics Canvas;
-        public readonly int Side;
+        public readonly int Side, High;     // its width, and its height
         public readonly IntPtr Pixels;      // to write to directly, four bytes each
         readonly Bitmap picture;
+        public Bitmap Picture { get { return picture; } }
         readonly IntPtr memoryDc, bitmap, previous;
 
-        public Surface(int side)
+        public Surface(int side) : this(side, side) { }
+
+        public Surface(int side, int high)
         {
             Side = side;
+            High = high;
             IntPtr bits;
             memoryDc = Native.CreateCompatibleDC(IntPtr.Zero);
-            bitmap = Native.NewPicture(memoryDc, side, side, out bits);
+            bitmap = Native.NewPicture(memoryDc, side, high, out bits);
             previous = Native.SelectObject(memoryDc, bitmap);
             Pixels = bits;
-            picture = new Bitmap(side, side, side * 4, PixelFormat.Format32bppPArgb, bits);
+            picture = new Bitmap(side, high, side * 4, PixelFormat.Format32bppPArgb, bits);
             Canvas = Graphics.FromImage(picture);
             Canvas.SmoothingMode = SmoothingMode.AntiAlias;
             Canvas.PixelOffsetMode = PixelOffsetMode.HighQuality;
@@ -35,18 +39,21 @@ namespace Aurora
         {
             Canvas.ResetTransform();
             Canvas.Clear(Color.Transparent);
-            Canvas.TranslateTransform(Side / 2f, Side / 2f);
+            Canvas.TranslateTransform(Side / 2f, High / 2f);
             Canvas.ScaleTransform(zoom, zoom);
             return Canvas;
         }
 
         // Puts the drawing on screen at the window's place.
-        public void Show(Form window, byte opacity)
+        public void Show(Form window, byte opacity) { Show(window, opacity, window.Location); }
+
+        // The same, moving the window and fitting it to the picture in one step.
+        public void Show(Form window, byte opacity, Point at)
         {
             Canvas.Flush(FlushIntention.Sync);
-            Native.POINT position = new Native.POINT { X = window.Left, Y = window.Top };
+            Native.POINT position = new Native.POINT { X = at.X, Y = at.Y };
             Native.POINT origin = new Native.POINT();
-            Native.SIZE size = new Native.SIZE { W = Side, H = Side };
+            Native.SIZE size = new Native.SIZE { W = Side, H = High };
             Native.BLENDFUNCTION blend = Native.Blend(opacity);
             IntPtr screen = Native.GetDC(IntPtr.Zero);
             Native.UpdateLayeredWindow(window.Handle, screen, ref position, ref size, memoryDc, ref origin, 0, ref blend, Native.ULW_ALPHA);

@@ -371,7 +371,7 @@ namespace Aurora
 
         // A marker of polished metal that points in towards the moon, with bevelled sides: each catches
         // the light, from the top left, by the way it faces. wide: half of its outer side.
-        static void Pointer(Graphics g, float at, float wide, float from, float to, Color metal)
+        public static void Pointer(Graphics g, float at, float wide, float from, float to, Color metal)
         {
             float deep = from - to, slope = (float)Math.Sqrt(wide * wide + deep * deep);
             PointF[] rim = { new PointF(-wide, -from), new PointF(wide, -from), new PointF(0, -to) };

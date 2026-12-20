@@ -6,61 +6,43 @@ using System.Windows.Forms;
 namespace Aurora
 {
     // The large moon in its dial. Drag the arrow round to see the moon at another time of its month;
-    // past the top it goes on into the next month, or the one before. The marker at the top brings back now, as does a double-click.
-    sealed class MoonLayer : DesktopLayer
+    // past the top it goes on into the next month, or the one before. The marker at the top brings back
+    // now. Drag the moon itself to move it; a double-click puts it back.
+    sealed class MoonLayer : PlacedLayer
     {
+        public const float Across = MoonPicture.Outer * 2;
+        const float Least = 140, Most = 760;
         const double PerDay = 360 / 29.530589;      // degrees of the month in a day, on average
         const double BackSeconds = 1.1;
         const int AloneMs = 25000;                  // after this long it goes back to now
 
         readonly MoonPicture source = new MoonPicture();
-        readonly Surface surface;
-        readonly float scale;
+        Surface surface;
         readonly Timer motion = new Timer(), alone = new Timer();
         readonly Stopwatch watch = new Stopwatch();
-        byte opacity;
-        Size offset;
         bool turning, returning, stale;     // stale: the picture is behind the hand
         bool onTop;                         // the marker at the top is pressed
         Point pressed;
         TimeSpan away, awayFrom;            // how far from now the moon shown is
 
         public Bitmap Picture { get; private set; }     // a small one as it is now, for the globe
-        public Point Place { get; private set; }        // where it belongs
 
-        public MoonLayer(PointF middle, float scale)
+        public MoonLayer(Rectangle screen, Spot spot)
+            : base(screen, spot, Across, Least, Most)
         {
-            this.scale = scale;
-            surface = new Surface((int)Math.Ceiling(MoonPicture.Reach * scale) * 2);
-            MinimumSize = new Size(1, 1);
-            Bounds = new Rectangle((int)Math.Round(middle.X - surface.Side / 2f), (int)Math.Round(middle.Y - surface.Side / 2f), surface.Side, surface.Side);
-            Place = Location;
+            Bounds = new Rectangle(Place, new Size(Side, Side));
             motion.Interval = 30;
             motion.Tick += delegate { Step(); };
             alone.Interval = AloneMs;
             alone.Tick += delegate { Return(); };
         }
 
-        protected override bool ClickThrough { get { return false; } }
+        protected override int Side { get { return (int)Math.Ceiling(MoonPicture.Reach * Scaling) * 2; } }
 
-        // How far from its place it is, while it comes in or leaves.
-        public Size Offset
+        protected override void Resized()
         {
-            set
-            {
-                offset = value;
-                Location = Place + value;
-            }
-        }
-
-        public byte Opacity255
-        {
-            set
-            {
-                if (value == opacity) return;
-                opacity = value;
-                SetOpacity(value);
-            }
+            stale = true;
+            motion.Start();
         }
 
         // The moon a little later.
@@ -74,8 +56,11 @@ namespace Aurora
 
         void Draw(bool quick)
         {
-            source.Draw(surface.Begin(scale), DateTime.UtcNow + away, scale, quick);
-            surface.Show(this, opacity);
+            Surface old = surface;
+            if (surface == null || surface.Side != Side) surface = new Surface(Side);
+            source.Draw(surface.Begin(Scaling), DateTime.UtcNow + away, Scaling, quick);
+            Put(surface);
+            if (old != null && old != surface) old.Dispose();
         }
 
         // ---- turning it through the month ----
@@ -126,23 +111,18 @@ namespace Aurora
 
         // ---- the mouse ----
 
-        double FromMiddle(Point p)
-        {
-            double x = p.X - surface.Side / 2.0, y = p.Y - surface.Side / 2.0;
-            return Math.Sqrt(x * x + y * y) / scale;
-        }
-
         // Degrees round the dial from the top.
-        double Angle(Point p) { return Math.Atan2(p.X - surface.Side / 2.0, surface.Side / 2.0 - p.Y) * 180 / Math.PI; }
+        double Angle(Point p) { return Math.Atan2(p.X - Side / 2.0, Side / 2.0 - p.Y) * 180 / Math.PI; }
 
-        bool OnDial(Point p) { return FromMiddle(p) >= MoonPicture.Inner - 8; }
+        bool OnDial(Point p) { return FromMiddle(p) >= MoonPicture.Inner - 6; }
 
         bool OnTop(Point p) { return OnDial(p) && Math.Abs(Angle(p)) < 6; }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if (e.Button != MouseButtons.Left || e.Clicks > 1 || !offset.IsEmpty || !OnDial(e.Location)) return;
+            if (e.Button != MouseButtons.Left || e.Clicks > 1 || !Ready) return;
+            if (!OnDial(e.Location)) { Grab(); return; }
             pressed = e.Location;
             onTop = OnTop(pressed);         // a click there, unless the hand moves off with the arrow
             if (!onTop) Take(pressed);
@@ -167,7 +147,7 @@ namespace Aurora
             }
             if (onTop && Math.Abs(e.X - pressed.X) + Math.Abs(e.Y - pressed.Y) > 5) Take(e.Location);
             if (turning) TurnTo(Angle(e.Location));
-            else Cursor = OnDial(e.Location) ? Cursors.Hand : Cursors.Default;
+            else Cursor = OnDial(e.Location) ? Cursors.Hand : Cursors.SizeAll;
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
@@ -189,7 +169,7 @@ namespace Aurora
         protected override void OnMouseDoubleClick(MouseEventArgs e)
         {
             base.OnMouseDoubleClick(e);
-            if (e.Button == MouseButtons.Left && offset.IsEmpty) Return();
+            if (e.Button == MouseButtons.Left && Ready && !OnDial(e.Location)) PutBack();
         }
 
         protected override void Dispose(bool disposing)
@@ -198,7 +178,7 @@ namespace Aurora
             {
                 motion.Dispose();
                 alone.Dispose();
-                surface.Dispose();
+                if (surface != null) surface.Dispose();
                 if (Picture != null) Picture.Dispose();
             }
             base.Dispose(disposing);

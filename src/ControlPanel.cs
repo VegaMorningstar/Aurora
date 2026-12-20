@@ -22,7 +22,8 @@ namespace Aurora
         readonly EventWaitHandle showRequest;
         readonly float scale;
 
-        float size = 0.65f;             // screen size of one player unit at 100% scaling
+        const float FirstSize = 0.55f;
+        float size = FirstSize;         // screen size of one player unit at 100% scaling
         double last;                    // when the theme switch last moved
         Surface surface;
         Library library;                // the playlist window, while it is open
@@ -104,12 +105,12 @@ namespace Aurora
             Activate();
         }
 
-        // Bottom left of the screen, just above the taskbar.
+        // Bottom left of the screen, above the taskbar and under the moon.
         void ToCorner()
         {
             Rectangle area = Screen.PrimaryScreen.WorkingArea;
-            int edge = (int)Math.Ceiling((Deck.Orbit + Deck.SkyRadius) * Zoom) + (int)(6 * scale);
-            SetMiddle(new Point(area.Left + edge, area.Bottom - edge));
+            const float across = 132.8f / FirstSize, up = 130.4f / FirstSize;      // of the middle, from the corner, in player units
+            SetMiddle(new Point(area.Left + (int)Math.Round(across * Zoom), area.Bottom - (int)Math.Round(up * Zoom)));
         }
 
         void SetMiddle(Point p)

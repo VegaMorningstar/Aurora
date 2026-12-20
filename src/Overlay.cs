@@ -44,7 +44,7 @@ namespace Aurora
         StarLayer stars;
         QuoteLayer quote;
         Twinkle[] twinkles;
-        VegaButton vega;
+        StarButton vega, deneb;
         bool dashboard;             // the moon and globe are up
         readonly System.Windows.Forms.Timer twinkleTimer = new System.Windows.Forms.Timer();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
@@ -94,7 +94,7 @@ namespace Aurora
                 stars.Visible = !paused;
                 quote.Visible = !paused;
                 foreach (Twinkle twinkle in twinkles) twinkle.Visible = !paused;
-                vega.Visible = !paused;
+                vega.Visible = deneb.Visible = !paused;
                 if (!paused) Arrange();
                 idleDrawn = false;
             };
@@ -123,10 +123,14 @@ namespace Aurora
             quote.Draw();
             GC.Collect();           // drop the large temporary buffers used to draw the stars
             StartTwinkling();
-            vega = new VegaButton(Constellations.Twinklers()[0], screen);
-            vega.Show();
-            vega.Adopt();
-            vega.Draw(false);
+            vega = new StarButton(Constellations.Twinklers()[0], screen, Program.ShowTriangle);
+            deneb = new StarButton(Constellations.Twinklers()[1], screen, Program.ToggleRulers);
+            foreach (StarButton star in new StarButton[] { vega, deneb })
+            {
+                star.Show();
+                star.Adopt();
+                star.Draw(false);
+            }
             Arrange();
             lastTick = riseFrom = clock.Elapsed.TotalSeconds;
             Draw();
@@ -134,10 +138,10 @@ namespace Aurora
         }
 
         // Bottom of the screen stack, lowest first: aurora, stars, quote, twinkles, and the place to
-        // press on Vega. The dashboard, when it is up, goes over them all.
+        // press on Vega and Deneb. The dashboard, when it is up, goes over them all.
         void Arrange()
         {
-            DesktopLayer.Arrange(vega, twinkles[0], twinkles[1], twinkles[2], quote, stars, this);
+            DesktopLayer.Arrange(vega, deneb, twinkles[0], twinkles[1], twinkles[2], quote, stars, this);
         }
 
         void StartTwinkling()
@@ -258,6 +262,7 @@ namespace Aurora
             starsAtStop = starLevel;
             riseFrom = -1;
             vega.Hide();
+            deneb.Hide();
             twinkleTimer.Stop();
             timer.Interval = ActiveMs;
             timer.Start();

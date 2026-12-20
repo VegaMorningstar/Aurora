@@ -13,24 +13,25 @@ namespace Aurora
     // process of its own, started and stopped by the moon button, so it costs nothing while it is off.
     sealed class Dashboard : ApplicationContext
     {
-        // on a 1920x1080 screen: the middle of each, and its full width with the ring
-        static readonly PointF MoonAt = new PointF(219, 453), GlobeAt = new PointF(1568, 451);
-        const float MoonWidth = 331, GlobeWidth = 628;
+        // on a 1920x1080 screen: the middle of each at first, and its full width with the ring
+        static readonly PointF MoonAt = new PointF(231, 548), GlobeAt = new PointF(1585, 339);
+        const float MoonWidth = 270, GlobeWidth = 628;
 
         // The moon comes in from the top left corner and the globe from the top right, and they leave
-        // the same way.
-        const double VeilSeconds = .9, ComeSeconds = 1.5, LeaveSeconds = .8;
-        const double TurnAt = .5;       // how far through coming in the globe begins to turn: it has nearly stopped
+        // the same way, unhurried, as the sky itself moves.
+        const double VeilSeconds = 3, ComeSeconds = 5.5, LeaveSeconds = 3;
+        const double TurnAt = .5;       // how far through coming in the globe begins to turn
         const int StillMs = 30000;      // between pictures while nothing moves: the sky turns half a pixel
         const int MoonMinutes = 10;
 
         readonly VeilLayer veil;
         readonly MoonLayer moon;
         readonly GlobeLayer globe;
+        readonly RulerLayer upright, level;         // called up by Deneb
         readonly System.Windows.Forms.Timer motion = new System.Windows.Forms.Timer(), still = new System.Windows.Forms.Timer();
         readonly Stopwatch clock = new Stopwatch();
-        readonly EventWaitHandle stop, vega, up;
-        readonly RegisteredWaitHandle waitStop, waitVega;
+        readonly EventWaitHandle stop, vega, deneb, up;
+        readonly RegisteredWaitHandle waitStop, waitVega, waitDeneb;
         DateTime moonDrawn;
         readonly bool atTriangle;
         readonly Rectangle screen;
@@ -38,38 +39,51 @@ namespace Aurora
         double dark, away = 1;              // how far the edges are darkened, and how far off the two still are
         double darkFrom, awayFrom;          // the same when asked to leave
 
-        public Dashboard(EventWaitHandle stop, bool atTriangle)
+        public Dashboard(EventWaitHandle stop, bool atTriangle, bool withRulers)
         {
             this.stop = stop;
             this.atTriangle = atTriangle;
             screen = Screen.PrimaryScreen.Bounds;
-            float scale = Math.Min(screen.Width / 1920f, screen.Height / 1080f);
+            Spot globeSpot = new Spot("globe", GlobeAt, GlobeWidth), moonSpot = new Spot("moon", MoonAt, MoonWidth);
 
             // the globe takes the longest to prepare, so the other two are made meanwhile
-            Task<GlobePicture> picture = Task.Factory.StartNew(delegate { return new GlobePicture(scale * GlobeWidth / 2 / GlobePicture.Reach); });
+            Task<GlobePicture> picture = Task.Factory.StartNew(delegate { return new GlobePicture(GlobeLayer.ScaleFor(screen, globeSpot)); });
             veil = new VeilLayer(screen);
-            moon = new MoonLayer(Place(screen, MoonAt), scale * MoonWidth / 264);
+            moon = new MoonLayer(screen, moonSpot);
             moon.Show();
             moon.Adopt();
             DrawMoon();
-            globe = new GlobeLayer(screen, Place(screen, GlobeAt), picture.Result, moon.Picture);
-            globe.Moved += delegate { DrawVeil(255); };
+            globe = new GlobeLayer(screen, globeSpot, picture.Result, moon.Picture);
+            globe.Placed += delegate { DrawVeil(255); };
             globe.Show();
             globe.Adopt();
             veil.Show();
             veil.Adopt();
             DrawVeil(0);
             GC.Collect();       // the artwork as it was in the files
+            Rectangle clear = Screen.PrimaryScreen.WorkingArea;
+            float perMillimetre = Ruler.PerMillimetre(Screen.PrimaryScreen.DeviceName, screen.Size);
+            upright = new RulerLayer(clear, perMillimetre, screen.Height / 1080f, null);
+            level = new RulerLayer(clear, perMillimetre, screen.Height / 1080f, upright);
+            foreach (RulerLayer ruler in new RulerLayer[] { upright, level })
+            {
+                ruler.Show();
+                ruler.Adopt();
+            }
+
             globe.Prepare(atTriangle);
             Slide();            // off to the sides before either can be seen
             globe.Opacity255 = moon.Opacity255 = 255;
-            DesktopLayer.Arrange(globe, moon, veil);
+            DesktopLayer.Arrange(upright, level, globe, moon, veil);
 
             // now the visualizer may put its own layers underneath
             up = new EventWaitHandle(false, EventResetMode.ManualReset, Program.DashboardUpName);
             vega = new EventWaitHandle(false, EventResetMode.AutoReset, Program.VegaName);
+            deneb = new EventWaitHandle(false, EventResetMode.AutoReset, Program.DenebName);
             waitStop = ThreadPool.RegisterWaitForSingleObject(stop, delegate { Ask(Leave); }, null, -1, true);
             waitVega = ThreadPool.RegisterWaitForSingleObject(vega, delegate { Ask(globe.Vega); }, null, -1, false);
+            waitDeneb = ThreadPool.RegisterWaitForSingleObject(deneb, delegate { Ask(Rulers); }, null, -1, false);
+            if (withRulers) Rulers();
 
             motion.Interval = 15;
             motion.Tick += delegate { Step(); };
@@ -82,11 +96,6 @@ namespace Aurora
             clock.Start();
             motion.Start();
             still.Start();
-        }
-
-        static PointF Place(Rectangle screen, PointF at)
-        {
-            return new PointF(screen.X + at.X * screen.Width / 1920f, screen.Y + at.Y * screen.Height / 1080f);
         }
 
         // From the thread that waits for the other processes to the one the windows belong to.
@@ -117,14 +126,14 @@ namespace Aurora
             {
                 double gone = Math.Min(1, t / LeaveSeconds);
                 dark = darkFrom * (1 - Ease(gone));
-                away = awayFrom + (1 - awayFrom) * gone * gone * gone;      // slow to start, then off
+                away = awayFrom + (1 - awayFrom) * Ease(gone);
                 if (gone == 1) { motion.Stop(); ExitThread(); return; }
             }
             else
             {
                 double come = Math.Min(1, t / ComeSeconds);
                 dark = Ease(t / VeilSeconds);
-                away = Math.Pow(1 - come, 3);       // quick to start, then gently into place
+                away = 1 - Ease(1 - Math.Pow(1 - come, 1.35));      // sets off gently, and takes longer still to settle
                 if (!turning && come >= TurnAt)
                 {
                     turning = true;
@@ -148,10 +157,17 @@ namespace Aurora
             return new Size((int)Math.Round(away * x), (int)Math.Round(away * y));
         }
 
+        // Shows both rulers, or puts them away.
+        void Rulers()
+        {
+            if (!leaving) upright.On = level.On = !upright.On;
+        }
+
         void Leave()
         {
             if (leaving) return;
             leaving = true;
+            upright.On = level.On = false;
             up.Dispose();               // the quote may come back while this fades
             still.Stop();
             darkFrom = dark;
@@ -166,10 +182,14 @@ namespace Aurora
             {
                 waitStop.Unregister(null);
                 waitVega.Unregister(null);
+                waitDeneb.Unregister(null);
                 motion.Dispose();
                 still.Dispose();
                 vega.Dispose();
+                deneb.Dispose();
                 up.Dispose();
+                upright.Dispose();
+                level.Dispose();
                 globe.Dispose();
                 moon.Dispose();
                 veil.Dispose();
