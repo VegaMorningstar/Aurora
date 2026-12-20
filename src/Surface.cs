@@ -12,6 +12,7 @@ namespace Aurora
     {
         public readonly Graphics Canvas;
         public readonly int Side;
+        public readonly IntPtr Pixels;      // to write to directly, four bytes each
         readonly Bitmap picture;
         readonly IntPtr memoryDc, bitmap, previous;
 
@@ -22,6 +23,7 @@ namespace Aurora
             memoryDc = Native.CreateCompatibleDC(IntPtr.Zero);
             bitmap = Native.NewPicture(memoryDc, side, side, out bits);
             previous = Native.SelectObject(memoryDc, bitmap);
+            Pixels = bits;
             picture = new Bitmap(side, side, side * 4, PixelFormat.Format32bppPArgb, bits);
             Canvas = Graphics.FromImage(picture);
             Canvas.SmoothingMode = SmoothingMode.AntiAlias;

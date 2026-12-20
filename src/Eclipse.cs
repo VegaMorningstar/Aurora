@@ -28,7 +28,7 @@ namespace Aurora
 
         public bool Moving { get { return at != goal || glow > 0; } }
 
-        // The sun button switches; the moon only takes part.
+        // The sun button switches; the moon, which has work of its own, only takes part.
         public void Toggle()
         {
             goal = goal > .5f ? 0 : 1;

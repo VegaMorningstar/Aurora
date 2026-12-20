@@ -5,8 +5,8 @@ using System.Windows.Forms;
 
 namespace Aurora
 {
-    // Base for every desktop layer: click-through, never focused, and pinned
-    // under all other windows, just above the wallpaper.
+    // Base for every desktop layer: never focused, pinned under all other windows just
+    // above the wallpaper, and click-through unless it says otherwise.
     class DesktopLayer : Form
     {
         static bool arranging;      // true only while Arrange itself is moving layers
@@ -17,6 +17,8 @@ namespace Aurora
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
         }
+
+        protected virtual bool ClickThrough { get { return true; } }
 
         protected override bool ShowWithoutActivation { get { return true; } }
 
@@ -66,13 +68,15 @@ namespace Aurora
             get
             {
                 CreateParams p = base.CreateParams;
-                p.ExStyle |= Native.WS_EX_LAYERED | Native.WS_EX_TRANSPARENT | Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE;
+                p.ExStyle |= Native.WS_EX_LAYERED | Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE;
+                if (ClickThrough) p.ExStyle |= Native.WS_EX_TRANSPARENT;
                 return p;
             }
         }
 
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == Native.WM_MOUSEACTIVATE) { m.Result = new IntPtr(Native.MA_NOACTIVATE); return; }
             // nothing may move a layer up the stack
             if (m.Msg == Native.WM_WINDOWPOSCHANGING && !arranging)
             {

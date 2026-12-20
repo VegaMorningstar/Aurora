@@ -44,6 +44,8 @@ namespace Aurora
         StarLayer stars;
         QuoteLayer quote;
         Twinkle[] twinkles;
+        VegaButton vega;
+        bool dashboard;             // the moon and globe are up
         readonly System.Windows.Forms.Timer twinkleTimer = new System.Windows.Forms.Timer();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly Stopwatch clock = Stopwatch.StartNew();
@@ -92,6 +94,7 @@ namespace Aurora
                 stars.Visible = !paused;
                 quote.Visible = !paused;
                 foreach (Twinkle twinkle in twinkles) twinkle.Visible = !paused;
+                vega.Visible = !paused;
                 if (!paused) Arrange();
                 idleDrawn = false;
             };
@@ -120,16 +123,21 @@ namespace Aurora
             quote.Draw();
             GC.Collect();           // drop the large temporary buffers used to draw the stars
             StartTwinkling();
+            vega = new VegaButton(Constellations.Twinklers()[0], screen);
+            vega.Show();
+            vega.Adopt();
+            vega.Draw(false);
             Arrange();
             lastTick = riseFrom = clock.Elapsed.TotalSeconds;
             Draw();
             timer.Start();
         }
 
-        // Bottom of the screen stack, lowest first: aurora, stars, quote, twinkles.
+        // Bottom of the screen stack, lowest first: aurora, stars, quote, twinkles, and the place to
+        // press on Vega. The dashboard, when it is up, goes over them all.
         void Arrange()
         {
-            DesktopLayer.Arrange(twinkles[0], twinkles[1], twinkles[2], quote, stars, this);
+            DesktopLayer.Arrange(vega, twinkles[0], twinkles[1], twinkles[2], quote, stars, this);
         }
 
         void StartTwinkling()
@@ -146,10 +154,16 @@ namespace Aurora
             twinkleTimer.Interval = 120;
             twinkleTimer.Tick += delegate
             {
+                if (Program.DashboardUp != dashboard)
+                {
+                    dashboard = !dashboard;
+                    if (dashboard) Arrange();       // it came in at the bottom, so get under it
+                    quote.Aside = dashboard;
+                }
                 if (paused || (!Demo && Covered())) return;
                 foreach (Twinkle twinkle in twinkles) twinkle.Shimmer(clock.Elapsed.TotalSeconds, starLevel);
                 if (quoteRequest.WaitOne(0)) quote.Next();
-                if (starLevel >= 1) quote.Begin();      // in a clear sky, with the desktop in view
+                if (starLevel >= 1 && !dashboard) quote.Begin();      // in a clear sky, with the desktop in view
             };
             twinkleTimer.Start();
         }
@@ -243,6 +257,7 @@ namespace Aurora
             auroraAtStop = opacity;         // stopping mid-appearance fades from where it got to
             starsAtStop = starLevel;
             riseFrom = -1;
+            vega.Hide();
             twinkleTimer.Stop();
             timer.Interval = ActiveMs;
             timer.Start();

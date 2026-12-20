@@ -7,9 +7,11 @@ using System.Windows.Forms;
 
 namespace Aurora
 {
-    // Starts one of the two halves of Aurora, which run as separate processes:
+    // Starts one of the parts of Aurora, which run as separate processes:
     //   (nothing)    the player; --control does the same
     //   --sky        the visualizer, which is how the player starts it
+    //   --dashboard  the moon and the globe, which is how the moon button starts them; add "vega"
+    //                to begin at the Summer Triangle
     //   --demo       the visualizer with made-up sound, or "--demo quiet" for silence
     //   --preview    one picture of the sky: --preview out.png [loud|quiet] [wallpaper.jpg]
     static class Program
@@ -64,6 +66,7 @@ namespace Aurora
             Native.SetProcessDPIAware();
             Application.EnableVisualStyles();
             if (mode == "--sky" || mode == "--demo") RunVisualizer();
+            else if (mode == "--dashboard") RunDashboard(args.Length > 1 && args[1] == "vega");
             else RunPlayer();
         }
 
@@ -88,31 +91,96 @@ namespace Aurora
             bool first;
             using (Mutex mutex = new Mutex(true, InstanceName, out first))
             {
-                if (!first && !TakeOver(mutex)) return;
+                if (!first && !TakeOver(mutex, StopName)) return;
                 using (EventWaitHandle stop = new EventWaitHandle(false, EventResetMode.ManualReset, StopName))
                     Application.Run(new Overlay(stop));
             }
         }
 
-        // True while a running visualizer is on its way out.
-        public static bool Stopping()
+        // One dashboard at a time, in the same way.
+        static void RunDashboard(bool atTriangle)
+        {
+            Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal;
+            bool first;
+            using (Mutex mutex = new Mutex(true, DashboardName, out first))
+            {
+                if (!first && !TakeOver(mutex, DashboardStopName)) return;
+                using (EventWaitHandle stop = new EventWaitHandle(false, EventResetMode.ManualReset, DashboardStopName))
+                using (Dashboard dashboard = new Dashboard(stop, atTriangle))
+                    Application.Run(dashboard);
+            }
+        }
+
+        // True while one of the two is on its way out, having been asked to stop.
+        static bool Stopping(string stopName)
         {
             EventWaitHandle signal;
-            if (!EventWaitHandle.TryOpenExisting(StopName, out signal)) return false;
+            if (!EventWaitHandle.TryOpenExisting(stopName, out signal)) return false;
             using (signal) return signal.WaitOne(0);
         }
 
-        static bool TakeOver(Mutex mutex)
+        static bool Running(string name, string stopName)
         {
-            if (!Stopping()) return false;          // one is already running
+            Mutex mutex;
+            if (!Mutex.TryOpenExisting(name, out mutex)) return false;
+            mutex.Dispose();
+            return !Stopping(stopName);     // fading out counts as gone
+        }
+
+        public static bool SkyRunning { get { return Running(InstanceName, StopName); } }
+        public static bool DashboardRunning { get { return Running(DashboardName, DashboardStopName); } }
+
+        // True while the dashboard's layers are in place.
+        public static bool DashboardUp
+        {
+            get
+            {
+                EventWaitHandle signal;
+                if (!EventWaitHandle.TryOpenExisting(DashboardUpName, out signal)) return false;
+                signal.Dispose();
+                return true;
+            }
+        }
+
+        // Asks something of another part of Aurora. If it is not running there is nobody to ask.
+        public static void Signal(string name)
+        {
+            EventWaitHandle signal;
+            if (!EventWaitHandle.TryOpenExisting(name, out signal)) return;
+            signal.Set();
+            signal.Dispose();
+        }
+
+        public static void ToggleDashboard()
+        {
+            if (DashboardRunning) Signal(DashboardStopName);
+            else Process.Start(Application.ExecutablePath, "--dashboard");
+        }
+
+        // Vega was pressed.
+        public static void ShowTriangle()
+        {
+            if (DashboardRunning) Signal(VegaName);
+            else Process.Start(Application.ExecutablePath, "--dashboard vega");
+        }
+
+        static bool TakeOver(Mutex mutex, string stopName)
+        {
+            if (!Stopping(stopName)) return false;          // one is already running
             try { return mutex.WaitOne(8000); }
             catch (AbandonedMutexException) { return true; }
         }
 
-        // Names the two processes share: the visualizer holds the first while it runs, and
+        // Names the processes share: the visualizer holds the first while it runs, and
         // the player sets the others to ask it to stop, or to show its next quote.
         public const string InstanceName = "AuroraVisualizer";
         public const string StopName = "AuroraVisualizer.Stop";
         public const string QuoteName = "AuroraVisualizer.NextQuote";
+
+        // The same for the dashboard. Up exists from when its layers are in place until they leave.
+        const string DashboardName = "AuroraVisualizer.Dashboard";
+        public const string DashboardStopName = "AuroraVisualizer.Dashboard.Stop";
+        public const string DashboardUpName = "AuroraVisualizer.Dashboard.Up";
+        public const string VegaName = "AuroraVisualizer.Dashboard.Vega";
     }
 }

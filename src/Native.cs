@@ -14,6 +14,7 @@ namespace Aurora
         public const int WS_MINIMIZEBOX = 0x20000;
 
         public const int WM_WINDOWPOSCHANGING = 0x46;
+        public const int WM_MOUSEACTIVATE = 0x21, MA_NOACTIVATE = 3;
         public const int SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10;
         public const int GWLP_HWNDPARENT = -8;
         public static readonly IntPtr HWND_BOTTOM = new IntPtr(1);

@@ -8,7 +8,7 @@ using System.Windows.Forms;
 namespace Aurora
 {
     // The player window (Aurora 2.0): songs plus start/stop for the visualizer, which
-    // is a separate process and keeps running when this window closes. It has no frame
+    // is a separate process, as are the moon and globe. The red cross closes them all. It has no frame
     // or background; drag the play button to move it, scroll over it to resize.
     sealed class ControlPanel : Form
     {
@@ -65,7 +65,7 @@ namespace Aurora
             motion.Interval = 15;
             motion.Tick += delegate { Animate(); };   // runs only while the sun or moon is moving
 
-            visualizerOn = Running();
+            visualizerOn = Program.SkyRunning;
             muted = SystemSound.Muted;
             level = SystemSound.Level;
             shine = Brightness.Level;
@@ -237,7 +237,7 @@ namespace Aurora
 
         void ToggleVisualizer()
         {
-            if (Running()) Signal(Program.StopName);
+            if (Program.SkyRunning) Program.Signal(Program.StopName);
             else Process.Start(Application.ExecutablePath, "--sky");
         }
 
@@ -267,12 +267,13 @@ namespace Aurora
 
         static float Angle(PointF p) { return (float)(Math.Atan2(p.Y, p.X) * 180 / Math.PI); }
 
-        // Which control is under a point, or null. The moon is only a picture, so it is left out.
+        // Which control is under a point, or null. The moon can be pressed while it is at home.
         // The ring's parts are told apart by angle.
         string Hit(PointF p)
         {
             PointF sun = switching ? eclipse.SunAt() : SunAt;
             if (Distance(p, sun) <= Deck.SkyRadius) return switching || waiting ? "theme" : "sun";
+            if (!switching && Distance(p, Deck.OnCircle(Eclipse.MoonHome, Deck.Orbit)) <= Deck.SkyRadius) return "moon";
             if (Distance(p, Deck.OnCircle(Deck.LampAngle, Deck.Orbit)) <= Deck.OrbRadius) return "visualizer";
             if (Distance(p, Deck.OnCircle(Deck.ClefAngle, Deck.Orbit)) <= Deck.OrbRadius) return "playlists";
             if (Distance(p, Deck.MinimiseAt) <= Deck.EarRadius) return "minimise";
@@ -378,8 +379,9 @@ namespace Aurora
             }
             if (part == "theme") SwitchTheme();
             else if (part == "visualizer") ToggleVisualizer();
+            else if (part == "moon") Program.ToggleDashboard();
             else if (part == "mute") ToggleMute();
-            else if (part == "quote") Signal(Program.QuoteName);
+            else if (part == "quote") Program.Signal(Program.QuoteName);
             else if (part == "playlists") ToggleLibrary();
             else if (part == "loop") player.Loop = !player.Loop;
             else if (part == "back") player.Previous();
@@ -459,24 +461,6 @@ namespace Aurora
 
         // ---- state ----
 
-        static bool Running()
-        {
-            Mutex mutex;
-            if (!Mutex.TryOpenExisting(Program.InstanceName, out mutex)) return false;
-            if (Program.Stopping()) { mutex.Dispose(); return false; }     // fading out
-            mutex.Dispose();
-            return true;
-        }
-
-        // Asks something of the sky. Without one there is nobody to ask.
-        static void Signal(string name)
-        {
-            EventWaitHandle signal;
-            if (!EventWaitHandle.TryOpenExisting(name, out signal)) return;
-            signal.Set();
-            signal.Dispose();
-        }
-
         // Four times a second: has the sky started or stopped, has the song
         // moved on, has the computer's sound or brightness been changed somewhere else?
         void Poll()
@@ -490,7 +474,7 @@ namespace Aurora
                 Redraw();
             }
 
-            bool running = Running(), silent = SystemSound.Muted;
+            bool running = Program.SkyRunning, silent = SystemSound.Muted;
             float loud = SystemSound.Level;
             // the screen eases to a new brightness and reports old ones on the way: let it settle
             float bright = watch.Elapsed.TotalSeconds - shineSet < 1.5 ? shine : Brightness.Level;
@@ -516,9 +500,11 @@ namespace Aurora
             if (WindowState == FormWindowState.Normal) Redraw();    // back from the taskbar
         }
 
-        // Really closes, even while a song plays. The visualizer, if on, keeps running.
+        // Really closes, even while a song plays, and takes the sky, the moon and the globe with it.
         void Quit()
         {
+            Program.Signal(Program.StopName);
+            Program.Signal(Program.DashboardStopName);
             quitting = true;
             Close();
         }

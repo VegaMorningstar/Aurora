@@ -7,7 +7,8 @@ $wpf = "$net\WPF"       # for playing MP3s and for the playlist window
 
 $resources = @("/resource:$PSScriptRoot\src\Library.xaml,Library.xaml")
 $resources += Get-ChildItem "$PSScriptRoot\emoji\*.png" | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
-$sources = (Get-ChildItem "$PSScriptRoot\src\*.cs").FullName
+$resources += Get-ChildItem "$PSScriptRoot\globe\*" -Include *.jpg, *.ttf, stars.txt | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
+$sources = (Get-ChildItem "$PSScriptRoot\src\*.cs", "$PSScriptRoot\lib\*.cs").FullName
 
 & "$net\csc.exe" /nologo /target:winexe /unsafe /optimize+ /platform:x64 "/out:$new" "/win32icon:$PSScriptRoot\icon.ico" `
     /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll /r:System.Xaml.dll `
