@@ -49,13 +49,13 @@ namespace Aurora
             return (p[0] * (1 - fx) + p[1] * fx) * (1 - fy) + (p[W] * (1 - fx) + p[W + 1] * fx) * fy;
         }
 
-        // Just the moon, filling a square of this many pixels. asSeen: turned as it stands in the sky here.
-        public Bitmap Disc(DateTime utc, int side, bool quick = false, bool asSeen = false)
+        // Just the moon, filling a square of this many pixels, turned from north-up by lean degrees.
+        public Bitmap Disc(DateTime utc, int side, bool quick = false, double lean = 0)
         {
             int fine = quick ? Quick : Finest;
             double[][] axes;
             double[] sun;
-            Heavens.MoonFace(utc, asSeen, out axes, out sun);
+            Heavens.MoonFace(utc, lean, out axes, out sun);
             float[] m = new float[9];
             for (int i = 0; i < 9; i++) m[i] = (float)axes[i / 3][i % 3];
             // the sun by the moon's own axes
@@ -135,10 +135,10 @@ namespace Aurora
 
         // The moon in its dial, with 0,0 in the middle of the canvas. Black is the part of the month that
         // has gone, from the new moon at the top; white is still to come. An arrow stands between them.
-        public void Draw(Graphics g, DateTime utc, float scale, bool quick = false)
+        public void Draw(Graphics g, DateTime utc, float scale, bool quick = false, double lean = 0)
         {
             int side = (int)Math.Round(Across * scale);
-            using (Bitmap disc = Disc(utc, side, quick, true))
+            using (Bitmap disc = Disc(utc, side, quick, lean))
             {
                 GraphicsState plain = g.Save();
                 int corner = (int)Math.Round(g.Transform.OffsetX - side / 2f);
@@ -192,7 +192,7 @@ namespace Aurora
                 g.DrawEllipse(edge, -Outer, -Outer, Outer * 2, Outer * 2);
                 g.DrawEllipse(edge, -Inner, -Inner, Inner * 2, Inner * 2);
             }
-            Shadow(g, utc);         // across the brass rim as well, which is nearest the moon
+            Shadow(g, utc, lean);   // across the brass rim as well, which is nearest the moon
             Pointer(g, 0, 10, Outer + 1, Inner - 3, GlobePicture.Brass);
             Pip(g);
             Pointer(g, gone, 9, Outer + 1, Inner - 6, Arrow);
@@ -213,11 +213,11 @@ namespace Aurora
 
         // The moon stands proud of the dial, so its dark side throws a shadow there, away from the sun. It
         // is longest at the quarters, when the light comes from the side, and gone at the full moon.
-        static void Shadow(Graphics g, DateTime utc)
+        static void Shadow(Graphics g, DateTime utc, double lean)
         {
             double[][] axes;
             double[] sun;
-            Heavens.MoonFace(utc, true, out axes, out sun);
+            Heavens.MoonFace(utc, lean, out axes, out sun);
             const float most = 8.5f;
             const int layers = 14;
             float x = -(float)sun[0] * most, y = (float)sun[1] * most, length = (float)Math.Sqrt(x * x + y * y);

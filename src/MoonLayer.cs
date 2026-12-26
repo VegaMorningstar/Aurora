@@ -58,7 +58,8 @@ namespace Aurora
         {
             Surface old = surface;
             if (surface == null || surface.Side != Side) surface = new Surface(Side);
-            source.Draw(surface.Begin(Scaling), DateTime.UtcNow + away, Scaling, quick);
+            DateTime now = DateTime.UtcNow;
+            source.Draw(surface.Begin(Scaling), now + away, Scaling, quick, Heavens.Lean(now));      // turned as the moon stands tonight, even at another time of the month
             Put(surface);
             if (old != null && old != surface) old.Dispose();
         }

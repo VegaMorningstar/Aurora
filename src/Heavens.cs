@@ -85,10 +85,29 @@ namespace Aurora
             return Astronomy.SearchMoonPhase(180, new AstroTime(today), 40).ToUtcDateTime().AddHours(HoursAhead).Day;
         }
 
+        // How far the moon is turned from north-up, in degrees, for someone here looking at it: up is
+        // towards the sky overhead. None while it is below the horizon.
+        public static double Lean(DateTime utc)
+        {
+            AstroTime time = new AstroTime(utc);
+            if (!Risen(time)) return 0;
+            AstroVector moon = Astronomy.GeoVector(Body.Moon, time, Aberration.Corrected);
+            AstroVector here = Astronomy.ObserverVector(time, Here, EquatorEpoch.J2000);
+            double[] near = Unit(-moon.x, -moon.y, -moon.z);
+            double[] north = Upright(near, new double[] { 0, 0, 1 }), sky = Upright(near, Unit(here.x, here.y, here.z));
+            return Math.Atan2(Dot(Cross(north, sky), near), Dot(north, sky)) * 180 / Math.PI;
+        }
+
+        // A direction made square to the line of sight.
+        static double[] Upright(double[] near, double[] v)
+        {
+            double along = Dot(v, near);
+            return Unit(v[0] - along * near[0], v[1] - along * near[1], v[2] - along * near[2]);
+        }
+
         // How the moon faces us. axes: its own three axes, each as right, up, towards us. light: where
-        // the sun is, the same way. Up is north; or, when asked for and the moon is above the horizon
-        // here, the way it stands to someone looking at it, with up towards the sky overhead.
-        public static void MoonFace(DateTime utc, bool asSeen, out double[][] axes, out double[] light)
+        // the sun is, the same way. Up is north, turned by lean degrees (see Lean).
+        public static void MoonFace(DateTime utc, double lean, out double[][] axes, out double[] light)
         {
             AstroTime time = new AstroTime(utc);
             AstroVector moon = Astronomy.GeoVector(Body.Moon, time, Aberration.Corrected);
@@ -96,14 +115,9 @@ namespace Aurora
             AxisInfo axis = Astronomy.RotationAxis(Body.Moon, time);
 
             double[] near = Unit(-moon.x, -moon.y, -moon.z);
-            double[] sky = { 0, 0, 1 };
-            if (asSeen && Risen(time))
-            {
-                AstroVector here = Astronomy.ObserverVector(time, Here, EquatorEpoch.J2000);
-                sky = Unit(here.x, here.y, here.z);
-            }
-            double lean = Dot(sky, near);
-            double[] up = Unit(sky[0] - lean * near[0], sky[1] - lean * near[1], sky[2] - lean * near[2]);
+            double[] up = Upright(near, new double[] { 0, 0, 1 }), side = Cross(near, up);
+            double c = Math.Cos(lean * Math.PI / 180), s = Math.Sin(lean * Math.PI / 180);
+            up = new double[] { up[0] * c + side[0] * s, up[1] * c + side[1] * s, up[2] * c + side[2] * s };
             double[][] view = { Cross(up, near), up, near };
 
             double[] north = Unit(axis.north.x, axis.north.y, axis.north.z);
