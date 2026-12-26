@@ -75,6 +75,9 @@ namespace Aurora
             return days;
         }
 
+        // The time by the clocks there.
+        public static DateTime Clocks(DateTime utc) { return utc.AddHours(HoursAhead); }
+
         // The day of the month of the next full moon, by the clocks there. On the day itself it is today.
         public static int FullMoonDay(DateTime utc)
         {
@@ -82,9 +85,10 @@ namespace Aurora
             return Astronomy.SearchMoonPhase(180, new AstroTime(today), 40).ToUtcDateTime().AddHours(HoursAhead).Day;
         }
 
-        // How the moon faces us with north up. axes: its own three axes, each as right, up, towards us.
-        // light: where the sun is, the same way.
-        public static void MoonFace(DateTime utc, out double[][] axes, out double[] light)
+        // How the moon faces us. axes: its own three axes, each as right, up, towards us. light: where
+        // the sun is, the same way. Up is north; or, when asked for and the moon is above the horizon
+        // here, the way it stands to someone looking at it, with up towards the sky overhead.
+        public static void MoonFace(DateTime utc, bool asSeen, out double[][] axes, out double[] light)
         {
             AstroTime time = new AstroTime(utc);
             AstroVector moon = Astronomy.GeoVector(Body.Moon, time, Aberration.Corrected);
@@ -92,7 +96,14 @@ namespace Aurora
             AxisInfo axis = Astronomy.RotationAxis(Body.Moon, time);
 
             double[] near = Unit(-moon.x, -moon.y, -moon.z);
-            double[] up = Unit(-near[2] * near[0], -near[2] * near[1], 1 - near[2] * near[2]);
+            double[] sky = { 0, 0, 1 };
+            if (asSeen && Risen(time))
+            {
+                AstroVector here = Astronomy.ObserverVector(time, Here, EquatorEpoch.J2000);
+                sky = Unit(here.x, here.y, here.z);
+            }
+            double lean = Dot(sky, near);
+            double[] up = Unit(sky[0] - lean * near[0], sky[1] - lean * near[1], sky[2] - lean * near[2]);
             double[][] view = { Cross(up, near), up, near };
 
             double[] north = Unit(axis.north.x, axis.north.y, axis.north.z);
@@ -102,6 +113,13 @@ namespace Aurora
 
             axes = new double[][] { Seen(view, face), Seen(view, Cross(north, face)), Seen(view, north) };
             light = Seen(view, Unit(sun.x - moon.x, sun.y - moon.y, sun.z - moon.z));
+        }
+
+        // Whether the moon is above the horizon here, as the air lifts it.
+        static bool Risen(AstroTime time)
+        {
+            Equatorial at = Astronomy.Equator(Body.Moon, time, Here, EquatorEpoch.OfDate, Aberration.Corrected);
+            return Astronomy.Horizon(time, Here, at.ra, at.dec, Refraction.Normal).altitude > 0;
         }
 
         static double[] Seen(double[][] view, double[] v) { return new double[] { Dot(view[0], v), Dot(view[1], v), Dot(view[2], v) }; }

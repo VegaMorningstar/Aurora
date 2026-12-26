@@ -19,7 +19,7 @@ Waves of blue, purple, teal and orange move behind your windows in time with wha
 **The moon and the globe**
 
 - The moon button brings them in from the top corners of the desktop, with the edges darkened in an oval, and sends them out again.
-- The moon is tonight's, lit from the true side. Round it is the bezel of a diver's watch, marked with the days since the new moon: black for those that have gone, white for those to come. The Roman numeral is the date of the next full moon.
+- The moon is tonight's, lit from the true side and, while it is above the horizon in Abu Dhabi, tilted the way it stands in the sky there. Round it is the bezel of a diver's watch, marked with the days since the new moon: black for those that have gone, white for those to come. The Roman numeral is the date of the next full moon; the month is at nine o'clock and the year at three.
 - The celestial globe carries the constellations as painted figures, with the stars, sun, moon and planets in their true places.
 - It can show the sky over Abu Dhabi as it is now: overhead in the middle, and the horizon at the brass ring.
 - Pressing Vega, the bright star at the top, turns the globe to the Summer Triangle.

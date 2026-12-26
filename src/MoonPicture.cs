@@ -49,13 +49,13 @@ namespace Aurora
             return (p[0] * (1 - fx) + p[1] * fx) * (1 - fy) + (p[W] * (1 - fx) + p[W + 1] * fx) * fy;
         }
 
-        // Just the moon, filling a square of this many pixels.
-        public Bitmap Disc(DateTime utc, int side, bool quick = false)
+        // Just the moon, filling a square of this many pixels. asSeen: turned as it stands in the sky here.
+        public Bitmap Disc(DateTime utc, int side, bool quick = false, bool asSeen = false)
         {
             int fine = quick ? Quick : Finest;
             double[][] axes;
             double[] sun;
-            Heavens.MoonFace(utc, out axes, out sun);
+            Heavens.MoonFace(utc, asSeen, out axes, out sun);
             float[] m = new float[9];
             for (int i = 0; i < 9; i++) m[i] = (float)axes[i / 3][i % 3];
             // the sun by the moon's own axes
@@ -136,7 +136,7 @@ namespace Aurora
         public void Draw(Graphics g, DateTime utc, float scale, bool quick = false)
         {
             int side = (int)Math.Round(Across * scale);
-            using (Bitmap disc = Disc(utc, side, quick))
+            using (Bitmap disc = Disc(utc, side, quick, true))
             {
                 GraphicsState plain = g.Save();
                 int corner = (int)Math.Round(g.Transform.OffsetX - side / 2f);
@@ -148,6 +148,7 @@ namespace Aurora
             Seam(g, (1 - (float)Math.Cos(gone * Math.PI / 180)) / 2);
             double[] days = Heavens.Days(utc);
             string full = Roman(Heavens.FullMoonDay(utc));
+            DateTime there = Heavens.Clocks(utc);
             int whole = (int)Math.Ceiling(Reach * scale) * 2;
             if (polish == null || polish.Width != whole)
             {
@@ -156,7 +157,7 @@ namespace Aurora
             }
             Lay(g, teeth);
             Face(g, White, polish);
-            Marks(g, Black, days, full);
+            Marks(g, Black, days, full, there);
             // the dial again with its colours turned round, of which only the part that has gone is used
             using (Bitmap other = new Bitmap(whole, whole, PixelFormat.Format32bppPArgb))
             using (GraphicsPath slice = new GraphicsPath())
@@ -168,7 +169,7 @@ namespace Aurora
                     o.PixelOffsetMode = g.PixelOffsetMode;
                     o.Transform = place;
                     Face(o, Black, polish);
-                    Marks(o, White, days, full);
+                    Marks(o, White, days, full, there);
                 }
                 if (gone > .1f)
                     using (TextureBrush fill = new TextureBrush(other))
@@ -214,7 +215,7 @@ namespace Aurora
         {
             double[][] axes;
             double[] sun;
-            Heavens.MoonFace(utc, out axes, out sun);
+            Heavens.MoonFace(utc, true, out axes, out sun);
             const float most = 8.5f;
             const int layers = 14;
             float x = -(float)sun[0] * most, y = (float)sun[1] * most, length = (float)Math.Sqrt(x * x + y * y);
@@ -334,24 +335,26 @@ namespace Aurora
             return picture;
         }
 
-        static void Marks(Graphics g, Color colour, double[] days, string full)
+        // there: the time shown, by the clocks in Abu Dhabi. Its year stands at the first quarter and its
+        // month at the last, in place of their marks.
+        static void Marks(Graphics g, Color colour, double[] days, string full, DateTime there)
         {
-            float middle = (Inner + Outer) / 2, half;
+            float middle = (Inner + Outer) / 2, half, year, month;
             using (FontFamily plain = Figures())
             {
                 half = Curved(g, full, 180, middle, Assets.Capitals, FontStyle.Regular, 14, .7f, colour);
+                year = Curved(g, (there.Year % 100).ToString("00"), 90, middle, plain, FontStyle.Bold, 14, 0, colour);
+                month = Curved(g, there.Month.ToString(), 270, middle, plain, FontStyle.Bold, 14, 0, colour);
                 for (int i = 0; i < days.Length; i++)
                 {
                     int day = i + 1;
                     float at = (float)days[i];
                     if (day == 5 || day == 10 || day == 20 || day == 25) { Curved(g, day.ToString(), at, middle, plain, FontStyle.Bold, 12.5f, 0, colour); continue; }
-                    // clear of the date, the two quarters and the pointer at the top
-                    if (Math.Abs(at - 180) < half + 2 || Math.Abs(at - 90) < 4 || Math.Abs(at - 270) < 4 || at < 6 || at > 354) continue;
+                    // clear of the date, the year, the month and the pointer at the top
+                    if (Math.Abs(at - 180) < half + 2 || Math.Abs(at - 90) < year + 2 || Math.Abs(at - 270) < month + 2 || at < 6 || at > 354) continue;
                     Bar(g, at, 1.5f, colour);
                 }
             }
-            Bar(g, 90, 4, colour);          // the first quarter and the last
-            Bar(g, 270, 4, colour);
         }
 
         static void Bar(Graphics g, float at, float wide, Color colour)
