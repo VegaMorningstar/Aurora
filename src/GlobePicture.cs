@@ -23,6 +23,10 @@ namespace Aurora
         public readonly int Side;
         public static int SideFor(float scale) { return (int)Math.Ceiling((Reach + 4) * scale) * 2; }
         readonly float scale, middle, radius;
+        // The middles of the four large letters, N, E, S and W, from the middle of the picture in its
+        // own units: they are buttons.
+        public readonly PointF[] Winds = new PointF[4];
+        public const float WindReach = 19;      // how far from its middle a letter takes a press
         readonly int count;                 // pixels in the whole picture
 
         // more than three at once gain little time and cost a good deal more work
@@ -285,6 +289,12 @@ namespace Aurora
                         {
                             RectangleF box = path.GetBounds();
                             g.TranslateTransform(-(box.Left + box.Right) / 2, drop);
+                            if (main)
+                            {
+                                PointF[] at = { new PointF((box.Left + box.Right) / 2, (box.Top + box.Bottom) / 2) };
+                                g.Transform.TransformPoints(at);
+                                Winds[d / 90] = new PointF((at[0].X - middle) / scale, (at[0].Y - middle) / scale);
+                            }
                             g.FillPath(fill, path);
                             if (main) g.DrawPath(bold, path);
                         }

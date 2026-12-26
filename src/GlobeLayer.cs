@@ -7,7 +7,8 @@ using System.Windows.Forms;
 namespace Aurora
 {
     // The globe's window. Drag the globe to turn it and the brass ring to move it; a double-click
-    // puts either back, and another on the globe shows the sky overhead now. Pictures are only made
+    // puts either back, and another on the globe shows the sky overhead now. N, E, S and W on the
+    // ring are buttons. Pictures are only made
     // while something moves, and now and then for the time.
     sealed class GlobeLayer : PlacedLayer
     {
@@ -34,6 +35,7 @@ namespace Aurora
         double last;                    // when the motion last moved on
 
         bool held, turned;              // pressed on the globe, and turned since
+        int over = -1, down = -1;       // the letter, N E S or W, under the pointer and the one pressed
         Point grabbed;
         double turnedAt;
 
@@ -189,8 +191,52 @@ namespace Aurora
             if (stretched != null) return;      // the picture is for another size; there will soon be a new one
             DateTime now = DateTime.UtcNow;
             picture.Draw((int*)surface.Pixels, Heavens.Turn(now, spin, tilt), Heavens.Wanderers(now), view == View.Overhead && !gliding, moon);
+            if (over >= 0) Glow(over, down == over);
             Put(surface);
         }
+
+        // ---- N, E, S and W ----
+
+        static readonly string[] WindNames = { "N", "E", "S", "W" };
+
+        // The letter at a point of the window, 0 to 3 for N, E, S and W, or -1.
+        int WindAt(Point p)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                double x = (p.X - Side / 2.0) / Scaling - picture.Winds[i].X, y = (p.Y - Side / 2.0) / Scaling - picture.Winds[i].Y;
+                if (x * x + y * y <= GlobePicture.WindReach * GlobePicture.WindReach) return i;
+            }
+            return -1;
+        }
+
+        // A soft warm light over the letter under the pointer, brighter while it is pressed.
+        void Glow(int wind, bool pressed)
+        {
+            Graphics g = surface.Canvas;
+            g.ResetTransform();
+            float r = GlobePicture.WindReach * Scaling, x = Side / 2f + picture.Winds[wind].X * Scaling, y = Side / 2f + picture.Winds[wind].Y * Scaling;
+            using (System.Drawing.Drawing2D.GraphicsPath round = new System.Drawing.Drawing2D.GraphicsPath())
+            {
+                round.AddEllipse(x - r, y - r, r * 2, r * 2);
+                using (System.Drawing.Drawing2D.PathGradientBrush light = new System.Drawing.Drawing2D.PathGradientBrush(round))
+                {
+                    light.CenterColor = Color.FromArgb(pressed ? 120 : 64, 255, 226, 160);
+                    light.SurroundColors = new Color[] { Color.FromArgb(0, 255, 226, 160) };
+                    g.FillPath(light, round);
+                }
+            }
+        }
+
+        void Hover(int wind)
+        {
+            if (wind == over) return;
+            over = wind;
+            if (!motion.Enabled) Draw();        // otherwise the next picture shows it
+        }
+
+        // N, E, S or W was clicked. Nothing is given to them yet.
+        void WindPressed(string wind) { }
 
         // ---- the mouse ----
 
@@ -200,6 +246,8 @@ namespace Aurora
         {
             base.OnMouseDown(e);
             if (e.Button != MouseButtons.Left || !Ready) return;
+            down = WindAt(e.Location);
+            if (down >= 0) { Hover(down); Draw(); return; }
             speed = 0;
             turned = false;
             held = OnBall(e.Location);
@@ -210,7 +258,18 @@ namespace Aurora
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if (e.Button != MouseButtons.Left) { held = false; Cursor = OnBall(e.Location) ? Cursors.Hand : Cursors.SizeAll; }
+            if (down >= 0)
+            {
+                if (e.Button != MouseButtons.Left) down = -1;
+                else { Hover(WindAt(e.Location) == down ? down : -1); return; }
+            }
+            if (e.Button != MouseButtons.Left)
+            {
+                held = false;
+                int wind = Ready ? WindAt(e.Location) : -1;
+                Hover(wind);
+                Cursor = wind >= 0 || OnBall(e.Location) ? Cursors.Hand : Cursors.SizeAll;
+            }
             if (!held) return;
             int dx = e.X - grabbed.X, dy = e.Y - grabbed.Y;
             if (!turned && Math.Abs(dx) < 4 && Math.Abs(dy) < 4) return;       // still a click
@@ -236,6 +295,14 @@ namespace Aurora
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
+            if (down >= 0 && e.Button == MouseButtons.Left)
+            {
+                int was = down;
+                down = -1;
+                if (WindAt(e.Location) == was) { Hover(was); WindPressed(WindNames[was]); }
+                if (!motion.Enabled) Draw();
+                return;
+            }
             bool let = held && turned && e.Button == MouseButtons.Left;
             held = false;
             if (!let) return;
@@ -247,9 +314,15 @@ namespace Aurora
         protected override void OnMouseDoubleClick(MouseEventArgs e)
         {
             base.OnMouseDoubleClick(e);
-            if (e.Button != MouseButtons.Left || !Ready) return;
+            if (e.Button != MouseButtons.Left || !Ready || WindAt(e.Location) >= 0) return;      // a letter is a button
             if (OnBall(e.Location)) GlideTo(view == View.Rest ? View.Overhead : View.Rest, GlideSeconds);
             else PutBack();
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (down < 0) Hover(-1);
         }
 
         protected override void Dispose(bool disposing)
