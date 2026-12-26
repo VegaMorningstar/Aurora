@@ -130,6 +130,8 @@ namespace Aurora
 
         public const float Inner = 117, Outer = 132;
         static readonly Color Black = Color.FromArgb(20, 22, 28), Arrow = Color.FromArgb(255, 226, 150), White = Color.FromArgb(226, 222, 211);
+        // the month and the year: espresso brown on the white of the dial, gold on the black
+        static readonly Color Espresso = Color.FromArgb(70, 40, 22), Gold = Color.FromArgb(236, 190, 84);
 
         // The moon in its dial, with 0,0 in the middle of the canvas. Black is the part of the month that
         // has gone, from the new moon at the top; white is still to come. An arrow stands between them.
@@ -340,11 +342,12 @@ namespace Aurora
         static void Marks(Graphics g, Color colour, double[] days, string full, DateTime there)
         {
             float middle = (Inner + Outer) / 2, half, year, month;
+            Color figure = colour == Black ? Espresso : Gold;
             using (FontFamily plain = Figures())
             {
                 half = Curved(g, full, 180, middle, Assets.Capitals, FontStyle.Regular, 14, .7f, colour);
-                year = Curved(g, (there.Year % 100).ToString("00"), 90, middle, plain, FontStyle.Bold, 14, 0, colour);
-                month = Curved(g, there.Month.ToString(), 270, middle, plain, FontStyle.Bold, 14, 0, colour);
+                year = Curved(g, (there.Year % 100).ToString("00"), 90, middle, plain, FontStyle.Bold, 14, 0, figure);
+                month = Curved(g, there.Month.ToString(), 270, middle, plain, FontStyle.Bold, 14, 0, figure);
                 for (int i = 0; i < days.Length; i++)
                 {
                     int day = i + 1;
