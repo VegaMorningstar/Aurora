@@ -30,6 +30,7 @@
   <symbol id="i-add" viewBox="0 0 24 24"><path class="line" d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path class="line" d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-queue" viewBox="0 0 24 24"><path class="line" d="M4 6h16M4 12h16M4 18h9"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path class="line" d="M4 6h16M4 12h16M4 18h16"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path class="line" d="M12 3.500l2.6 5.4 5.9.8-4.3 4.1 1 5.900L12 16.900l-5.2 2.8 1-5.900L3.5 9.700l5.9-.8z"/></symbol>
   <symbol id="i-theme" viewBox="0 0 24 24"><circle class="line" cx="12" cy="12" r="8.5"/><path d="M12 3.500a8.5 8.5 0 0 1 0 17z"/></symbol>
   <symbol id="i-bin" viewBox="0 0 24 24"><path class="line" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
@@ -39,6 +40,7 @@
   <nav id="rail" aria-label="Playlists"></nav>
   <main>
     <div class="bar">
+      <button id="menu" class="icon" aria-controls="rail"><svg><use href="#i-menu"/></svg></button>
       <input id="search" type="search" placeholder="Search songs or artists" aria-label="Search songs or artists" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
       <button id="theme" class="icon" aria-label="Light or dark"><svg><use href="#i-theme"/></svg></button>
     </div>
@@ -61,8 +63,10 @@
   <footer id="mini" hidden>
     <div class="done"><i></i></div>
     <button id="open" aria-label="Open the player"><img alt=""><span><b></b><small></small></span></button>
+    <button class="icon prev" aria-label="Previous song"><svg><use href="#i-prev"/></svg></button>
     <button class="icon toggle" aria-label="Play"><svg><use href="#i-play"/></svg></button>
     <button class="icon next" aria-label="Next song"><svg><use href="#i-next"/></svg></button>
+    <button class="icon loop"><svg><use href="#i-loop"/></svg><i>1</i></button>
   </footer>
 </div>
 
@@ -81,7 +85,7 @@
         <path class="track"/><path class="gone"/><circle r="8"/>
       </svg>
       <button class="toggle centre" aria-label="Play"><svg><use href="#i-play"/></svg></button>
-      <button id="loop" class="round"><svg><use href="#i-loop"/></svg><i>1</i></button>
+      <button id="loop" class="round loop"><svg><use href="#i-loop"/></svg><i>1</i></button>
     </div>
     <button class="round next" aria-label="Next song"><svg><use href="#i-next"/></svg></button>
   </div>

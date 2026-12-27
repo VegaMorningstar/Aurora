@@ -103,9 +103,18 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) remem
 // The Lock Screen, Control Centre and headphones.
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
 const media = navigator.mediaSession;
-if (media) for (const [name, act] of Object.entries({
-  play, pause: () => audio.pause(), previoustrack: () => step(-1), nexttrack: () => step(1), seekto: e => { audio.currentTime = e.seekTime; }
-})) try { media.setActionHandler(name, act); } catch { /* this browser has no such button */ }
+const buttons = {
+  play, pause: () => audio.pause(), seekto: e => { audio.currentTime = e.seekTime; },
+  seekbackward: null, seekforward: null, previoustrack: () => step(-1), nexttrack: () => step(1)
+};
+// An iPhone can forget these when the song changes, and then shows its own "10 seconds" buttons in place of previous
+// and next. So they are taken off and put back each time a song starts to sound.
+function lockScreen() {
+  if (media) for (const [name, act] of Object.entries(buttons))
+    for (const to of [null, act]) try { media.setActionHandler(name, to); } catch { /* this browser has no such button */ }
+}
+lockScreen();
+audio.addEventListener('playing', lockScreen);
 
 // ---- what is on screen ----
 
@@ -198,8 +207,10 @@ function showDefault() {
 }
 function showModes() {
   $('#shuffle').setAttribute('aria-pressed', shuffled);
-  $('#loop').dataset.mode = loop;
-  $('#loop').ariaLabel = { off: 'Loop: off', all: 'Loop: playlist', one: 'Loop: this song' }[loop];
+  document.querySelectorAll('.loop').forEach(b => {
+    b.dataset.mode = loop;
+    b.ariaLabel = { off: 'Loop: off', all: 'Loop: playlist', one: 'Loop: this song' }[loop];
+  });
 }
 function drawQueue() {
   if (!$('#queue').classList.contains('up')) return;
@@ -344,7 +355,15 @@ visualViewport?.addEventListener('resize', fit);
 
 document.querySelectorAll('.toggle').forEach(b => { b.onclick = toggle; });
 document.querySelectorAll('.next').forEach(b => { b.onclick = () => step(1); });
-$('.prev').onclick = () => step(-1);
+document.querySelectorAll('.prev').forEach(b => { b.onclick = () => step(-1); });
+function setRail(open) {
+  $('#library').classList.toggle('wide', !open);
+  $('#rail').inert = !open;
+  $('#menu').ariaLabel = open ? 'Hide the playlists' : 'Show the playlists';
+  $('#menu').ariaExpanded = open;
+}
+setRail(saved('rail', true));
+$('#menu').onclick = () => { const open = !saved('rail', true); save('rail', open); setRail(open); };
 $('#open').onclick = () => raise('now');
 $('#queue-open').onclick = () => { raise('queue'); drawQueue(); $('#queue ul').scrollTop = 0; };
 $('#search').oninput = () => { $('#scroll').scrollTop = 0; draw(); };
@@ -353,7 +372,9 @@ function setShuffle(on) { shuffled = on; save('shuffle', on); showModes(); }
 $('#play-all').onclick = () => { setShuffle(false); start(lists.get(shown), lists.get(shown)[0]); };
 $('#shuffle-all').onclick = () => { setShuffle(true); const all = lists.get(shown); start(all, all[Math.floor(Math.random() * all.length)]); };
 $('#shuffle').onclick = () => { setShuffle(!shuffled); if (song()) { line(lists.get(song().list), song()); tidy(); } };
-$('#loop').onclick = () => { loop = { off: 'all', all: 'one', one: 'off' }[loop]; save('loop', loop); showModes(); toast($('#loop').ariaLabel); };
+document.querySelectorAll('.loop').forEach(b => {
+  b.onclick = () => { loop = { off: 'one', one: 'all', all: 'off' }[loop]; save('loop', loop); showModes(); toast(b.ariaLabel); };
+});
 $('#default').onclick = () => { save('default', saved('default') === song().id ? null : song().id); showDefault(); };
 
 function paint(light) {

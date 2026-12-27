@@ -1,6 +1,6 @@
 // Keeps the app itself on the phone, so it opens with no connection. The songs are in the app's own storage.
 // Change VERSION whenever any of these files changes, or phones keep the old ones.
-const VERSION = 'aurora-2';
+const VERSION = 'aurora-3';
 const FILES = ['./', 'app.css', 'app.js', 'store.js', 'tags.js', 'manifest.webmanifest', 'icons/180.png', 'icons/192.png', 'icons/512.png'];
 
 self.addEventListener('install', e => {
