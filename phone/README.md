@@ -6,7 +6,7 @@ The songs are kept on the phone, inside the app. They are never uploaded, and no
 
 ## Putting it on an iPhone
 
-The app has to come from an `https` address: GitHub Pages will do. In the repository's **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`. The app is then at `https://<name>.github.io/Aurora/phone/`.
+The app has to come from an `https` address: GitHub Pages will do. In the repository's **Settings > Pages**, choose **GitHub Actions** as the source. `.github/workflows/pages.yml` then publishes the app after every push that changes it, at `https://<name>.github.io/Aurora/phone/`.
 
 1. Open that address in Safari, tap **Share**, then **Add to Home Screen**.
 2. On the computer, run `node phone/serve.mjs --lan`. It prints an address ending in `/get`. Open it in Safari on the same Wi-Fi, and tap each playlist to save its zip to Files.
