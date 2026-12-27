@@ -162,8 +162,8 @@ function empty(wanted, found) {
   box.hidden = found > 0 || !ready;
   if (box.hidden) return;
   if (wanted) { box.innerHTML = '<p>No songs or artists match.</p>'; return; }
-  const phone = /iPhone|iPad/.test(navigator.userAgent), installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  if (phone && !installed) {
+  const phone = /iPhone|iPad/.test(navigator.userAgent), home = installed || matchMedia('(display-mode: standalone)').matches;
+  if (phone && !home) {
     box.innerHTML = `<h2>Put Aurora on your Home Screen</h2><ol><li>Tap Share in Safari.</li><li>Choose Add to Home Screen.</li>
       <li>Open Aurora from its new icon, and add your songs there.</li></ol><p>Songs added here in Safari would not be in the Home Screen app.</p>`;
     return;
@@ -297,6 +297,7 @@ async function drawLists() {
   }));
   const room = await navigator.storage?.estimate?.().catch(() => null);
   $('#room').textContent = room?.quota ? `${(room.usage / 1e9).toFixed(1)} GB used of about ${Math.round(room.quota / 1e9)} GB allowed.` : '';
+  $('#room').append(document.createElement('br'), `Screen ${screen.width} × ${screen.height}, app ${innerWidth} × ${document.body.offsetHeight}.`);
 }
 $('#files').onchange = async e => {
   const files = [...e.target.files], sheet = $('#add'), says = $('#progress');
@@ -318,6 +319,26 @@ $('#files').onchange = async e => {
   await load();
   drawLists();
 };
+
+// ---- fitting the screen ----
+
+// In a Home Screen app iOS can report the whole screen (100vh) yet show less of it, by the height of the status bar
+// (WebKit bug 313800). So the height comes from what is really shown, and the smallest answer wins.
+const installed = navigator.standalone === true;
+document.documentElement.classList.toggle('installed', installed);
+const probe = document.createElement('div');
+probe.style.cssText = 'position:fixed;top:0;bottom:0;width:0;visibility:hidden';
+document.documentElement.append(probe);
+function fit() {
+  if (!installed || document.activeElement?.matches('input:not([type=file])')) return;      // the keyboard is up: leave it be
+  const shown = Math.round(Math.min(innerHeight, document.documentElement.clientHeight, visualViewport?.height ?? Infinity, probe.offsetHeight));
+  const root = document.documentElement.style;
+  root.setProperty('--height', `${shown}px`);
+  root.setProperty('--short', `${Math.max(0, screen.height - shown)}px`);
+}
+fit();
+for (const type of ['resize', 'pageshow', 'focusout']) addEventListener(type, () => { fit(); setTimeout(fit, 400); });
+visualViewport?.addEventListener('resize', fit);
 
 // ---- buttons ----
 
@@ -344,4 +365,8 @@ $('#theme').onclick = () => { const light = !saved('light', false); save('light'
 
 showModes();
 load().catch(error => { ready = true; draw(); toast(`The songs could not be read: ${error.message}`); });
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && isSecureContext) {
+  // A new version takes over as soon as it has arrived, unless a song is playing.
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (audio.paused) location.reload(); });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

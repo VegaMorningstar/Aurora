@@ -2,7 +2,9 @@
 :root {
   --page: #2D2D31; --rail: #262629; --card: #38373D; --chip: #3F3D48; --ink: #F0EEF8; --soft: #A8A2BA; --line: #44424D;
   --violet: #7C4DE8; --bright: #AE92FF; --status: #262629;
-  --top: env(safe-area-inset-top, 0px); --foot: env(safe-area-inset-bottom, 0px);
+  --status-height: env(safe-area-inset-top, 0px);
+  --top: calc(var(--status-height) + var(--haze, 0px));
+  --foot: max(0px, env(safe-area-inset-bottom, 0px) - var(--short, 0px));      /* what iOS leaves off the bottom already clears the home bar */
   color-scheme: dark;
 }
 :root.light {
@@ -12,14 +14,16 @@
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html { background: var(--rail); }
+html { background: var(--page); }
 body {
-  position: fixed; top: 0; left: 0; right: 0; height: 100dvh; overflow: hidden; overscroll-behavior: none;
+  position: fixed; top: 0; left: 0; right: 0; height: var(--height, 100dvh); overflow: hidden; overscroll-behavior: none;
   background: var(--page); color: var(--ink); font: 16px/1.3 -apple-system, system-ui, sans-serif;
   -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; touch-action: manipulation;
 }
-@media (display-mode: standalone) { body { height: 100vh; } }      /* the whole screen, to the very bottom */
-body::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--top); background: var(--status); z-index: 9; }
+:root.installed { --haze: 28px; }      /* iOS blurs this much under the clock */
+/* An installed app is given less than the whole screen, and iOS fills the rest with the body's colour: carry the bar on into it. */
+body:has(#mini:not([hidden])):not(:has(.sheet.up)) { background: var(--card); }
+body::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--status-height); background: var(--status); z-index: 9; }
 button, input { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; }
 button:active { opacity: .6; }
@@ -30,7 +34,7 @@ ul { list-style: none; padding: 0; }
 .icon { width: 44px; height: 44px; display: grid; place-items: center; flex: none; border-radius: 50%; }
 
 /* ---- playlists ---- */
-#library { height: 100%; padding-top: var(--top); display: grid; grid-template: minmax(0, 1fr) auto / 62px minmax(0, 1fr); }
+#library { height: 100%; background: linear-gradient(90deg, var(--rail) 62px, var(--page) 62px); padding-top: var(--top); display: grid; grid-template: minmax(0, 1fr) auto / 62px minmax(0, 1fr); }
 #rail { background: var(--rail); overflow-y: auto; padding: 8px 6px; scrollbar-width: none; }
 #rail button { position: relative; width: 50px; height: 50px; margin-bottom: 4px; border-radius: 16px; font-size: 25px; display: grid; place-items: center; }
 #rail button[aria-current=true] { background: var(--card); box-shadow: inset 3px 0 var(--violet); }
@@ -84,11 +88,11 @@ small, .song time { color: var(--soft); font-size: 14px; }
 #now { align-items: center; justify-content: space-between; }
 #now .bar { width: 100%; }
 #from { font-size: 21px; letter-spacing: 3px; }
-#cover { width: min(300px, 36dvh); aspect-ratio: 1; border-radius: 24px; object-fit: cover; background: var(--chip); box-shadow: 0 14px 40px rgb(0 0 0 / .28); }
+#cover { width: min(300px, calc(var(--height, 100dvh) * .3)); aspect-ratio: 1; border-radius: 24px; object-fit: cover; background: var(--chip); box-shadow: 0 14px 40px rgb(0 0 0 / .28); }
 .words { width: 100%; padding: 0 28px; text-align: center; }
 .words h2 { font-size: 22px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .words p { color: var(--soft); margin-top: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.deck { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.deck { margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 14px; }
 .round { width: 56px; height: 56px; border-radius: 50%; background: var(--card); display: grid; place-items: center; flex: none; }
 #dial { position: relative; width: min(220px, 54vw); aspect-ratio: 1; }
 #ring { width: 100%; height: 100%; touch-action: none; border-radius: 50%; }
