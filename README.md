@@ -137,6 +137,10 @@ To check the look against a picture without starting anything:
 .\AuroraVisualizer.exe --preview out.png loud my-wallpaper.jpg
 ```
 
+## On an iPhone
+
+The player and playlists also come as a web app for the Home Screen: see [phone](phone/README.md).
+
 ## Changing the code
 
 [DEVELOPING.md](DEVELOPING.md) explains how the code is laid out and where to make common changes.
